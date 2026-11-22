@@ -82,7 +82,7 @@ class MidiCtrl {
         console.log(`MIDI-output ATTACH => ${this.midiOut.name}`);
         this.setOutStatus(this.midiOut.name, 'ok');
       } else {
-        this.setOutStatus('NO OUT', 'err');
+        this.setOutStatus('NO MIDI-OUT', 'err');
       }
       return;
     }
@@ -91,7 +91,7 @@ class MidiCtrl {
     if (this.midiOut) {
       this.setOutStatus(this.midiOut.name, 'ok');
     } else {
-      this.setOutStatus('NO OUT', 'err');
+      this.setOutStatus('NO MIDI-OUT', 'err');
     }
   }
 
@@ -108,7 +108,7 @@ class MidiCtrl {
   }
 
   sendPC(ch1, prog, whenMs) {
-    if (!this.midiOut) return; 
+    if (!this.midiOut) return;
     const ch0 = (ch1 - 1) & 0x0F;
     const status = 0xC0 | ch0;
     this.midiOut.send([status, prog & 0x7F], whenMs ? performance.now() + whenMs : undefined);
