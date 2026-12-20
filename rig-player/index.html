@@ -90,232 +90,7 @@
     <!-- ══════════════ TAB 1: PRESET LIST ══════════════ -->
     <div class="tab-panel active" id="tabPanel_preset_list">
 
-    <!-- Main Control Bar -->
-    <section class="control-panel">
-      <div class="control-row">
-        <!-- MIDI Port Configuration -->
-        <div class="control-group">
-          <label class="control-label">MIDI Input Port</label>
-          <select id="selMidiIn" onchange="onPortChanged()">
-            <option value="">(No MIDI input selected)</option>
-          </select>
-        </div>
-
-        <div class="control-group">
-          <label class="control-label">MIDI Output Port</label>
-          <select id="selMidiOut" onchange="onPortChanged()">
-            <option value="">(No MIDI output selected)</option>
-          </select>
-        </div>
-
-        <div class="control-group auto-width">
-          <label class="control-label">MIDI Channel</label>
-          <select id="selMidiChannel" style="min-width: 80px;">
-            <option value="1" selected>Ch 1</option>
-            <option value="2">Ch 2</option>
-            <option value="3">Ch 3</option>
-            <option value="4">Ch 4</option>
-            <option value="5">Ch 5</option>
-            <option value="16">Ch 16</option>
-          </select>
-        </div>
-
-        <div class="control-group auto-width">
-          <label class="control-label">Preset Range</label>
-          <select id="selPresetRange" onchange="onRangePresetChanged()" style="min-width: 190px;">
-            <option value="100" selected>1 – 100 (20 Banks, 2 Rows)</option>
-            <option value="50">1 – 50 (Standard 10 Banks)</option>
-            <option value="125">1 – 125 (25 Banks / Level 2)</option>
-            <option value="500">1 – 500 (100 Banks)</option>
-            <option value="625">1 – 625 (125 Banks / Full Level 3)</option>
-            <option value="10">1 – 10 (Bank 1 & 2 Quick)</option>
-            <option value="custom">Custom Range...</option>
-          </select>
-        </div>
-
-        <div class="control-group auto-width" id="customRangeWrap" style="display: none;">
-          <label class="control-label">Start / End</label>
-          <div style="display:flex;gap:4px;align-items:center;">
-            <input type="number" id="numRangeStart" min="1" max="625" value="1" style="width:60px;">
-            <span>–</span>
-            <input type="number" id="numRangeEnd" min="1" max="625" value="100" style="width:65px;">
-          </div>
-        </div>
-
-        <div class="control-group auto-width">
-          <label class="control-label">Scan Options</label>
-          <div style="font-size:12px;color:var(--kemper-cyan);padding-top:4px;font-weight:600;">
-            Names Only (Fast) • Full Details (All Parameters) • Live Active Rig Query
-          </div>
-        </div>
-      </div>
-
-      <!-- Action Buttons & Timing Settings -->
-      <div class="control-row"
-        style="justify-content: space-between; border-top: 1px solid var(--border); padding-top: 12px;">
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-          <button id="btnStartScan" class="btn-primary" onclick="startExtraction('names')"
-            style="font-size: 14px; padding: 8px 18px;" title="Fast scan: captures preset names only across selected range">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-            Scan Preset Names
-          </button>
-
-          <button id="btnStartScanDetails" class="btn-cyan" onclick="startDetailsExtraction()"
-            style="font-size: 14px; padding: 8px 18px;" title="Full scan: queries amp, cabinet, gain, EQs, stomps and effects for all presets in selected range">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/>
-            </svg>
-            Scan Preset Details
-          </button>
-
-          <button id="btnQueryCurrentPreset" class="btn" onclick="queryCurrentPresetDetails()"
-            style="font-size: 14px; padding: 8px 18px;" title="Query all details (amp, cab, gain, EQ, stomps) for the currently active preset">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
-            </svg>
-            Query Current Preset Details
-          </button>
-
-          <button id="btnPauseScan" class="btn-amber" onclick="togglePauseExtraction()" style="display: none;">
-            Pause
-          </button>
-
-          <button id="btnCancelScan" class="btn-danger" onclick="cancelExtraction()" style="display: none;">
-            Cancel
-          </button>
-
-          <label
-            style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted);cursor:pointer;margin-left:8px;">
-            <input type="checkbox" id="chkRestoreInitial" checked>
-            Restore active rig after scan
-          </label>
-
-          <label
-            style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted);cursor:pointer;margin-left:8px;"
-            title="Mutes Kemper audio via Tuner (CC# 31) while scanning so presets cycle silently without audio disruption">
-            <input type="checkbox" id="chkSilentScan" checked>
-            Mute during scan (CC# 31)
-          </label>
-        </div>
-
-        <div style="display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--fg-muted);">
-          <span>Settling Delay:</span>
-          <select id="selDelayMs" style="padding: 3px 8px; font-size: 12px;">
-            <option value="150">150 ms (Fast)</option>
-            <option value="220" selected>220 ms (Recommended / Reliable)</option>
-            <option value="320">320 ms (Conservative)</option>
-            <option value="450">450 ms (Thorough)</option>
-          </select>
-        </div>
-      </div>
-    </section>
-
-    <!-- Extraction Progress Indicator (Animated when active) -->
-    <section class="progress-wrap" id="progressWrap">
-      <div class="progress-header">
-        <div class="progress-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="spin">
-            <path
-              d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
-          </svg>
-          <span id="progressText">Scanning Preset Names...</span>
-        </div>
-        <div class="progress-details" id="progressDetails">Preset 0 / 50 (0%) • Time left: --:--</div>
-      </div>
-      <div class="progress-bar-bg">
-        <div class="progress-bar-fill" id="progressBarFill"></div>
-      </div>
-    </section>
-
-    <!-- Summary Metrics -->
-    <section class="metrics-bar">
-      <div class="metric-card">
-        <span class="metric-lbl">Total Presets</span>
-        <span class="metric-val" id="metricTotal">0</span>
-        <span class="metric-sub" id="metricRangeSub">Slots 1 – 100 (20 Banks)</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-lbl">Scanned Rigs</span>
-        <span class="metric-val" style="color:var(--kemper-green);" id="metricExtracted">0</span>
-        <span class="metric-sub" id="metricExtractedSub">0 empty</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-lbl">Avg Amp Gain</span>
-        <span class="metric-val" style="color:var(--kemper-amber);" id="metricAvgGain">—</span>
-        <span class="metric-sub">Clean to Lead</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-lbl">Active Rig</span>
-        <span class="metric-val" style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
-          id="metricActiveRig">—</span>
-        <span class="metric-sub" id="metricActiveSlot">No rig selected</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-lbl">Last Scan Date</span>
-        <span class="metric-val" style="font-size:14px;color:var(--fg-muted);" id="metricScanDate">Never</span>
-        <span class="metric-sub" id="metricScanDuration">—</span>
-      </div>
-    </section>
-
-    <!-- Preset Explorer Toolbar (Search, Filters, View Modes, Export/Import) -->
-    <section class="explorer-toolbar">
-      <div class="filter-group">
-        <div class="search-box">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="txtSearch" placeholder="Filter by rig, amp, author..." oninput="onFilterChanged()">
-        </div>
-
-        <div class="chip active" onclick="setToneFilter('all', this)">All</div>
-        <div class="chip" onclick="setToneFilter('cln', this)">CLN</div>
-        <div class="chip" onclick="setToneFilter('ucl', this)">UCL</div>
-        <div class="chip" onclick="setToneFilter('drv', this)">DRV</div>
-        <div class="chip" onclick="setToneFilter('hig', this)">HIG</div>
-      </div>
-
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <!-- Export & Import Actions -->
-        <div style="display:flex;gap:6px;">
-          <button onclick="exportToJson()" title="Save extracted presets to JSON file">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-              <path
-                d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z" />
-            </svg>
-            Export JSON
-          </button>
-          <button onclick="exportToCsv()" title="Export presets to CSV spreadsheet">
-            Export CSV
-          </button>
-          <button onclick="exportToSetlistFormat()" title="Copy presets formatted for Setlist.json">
-            Copy for Setlist.json
-          </button>
-          <button onclick="loadFromWorkspaceSetlistJson()"
-            title="Load presets and effect mappings directly from Setlist.json in this workspace">
-            Load Setlist.json
-          </button>
-          <button onclick="openSetlistPrint()" title="Printable Setlist / Cheat Sheet">
-            Print Sheet
-          </button>
-          <button onclick="document.getElementById('fileImportJson').click()" title="Load presets from JSON or Rig Manager CSV file">
-            Import (JSON / CSV)
-          </button>
-          <input type="file" id="fileImportJson" accept=".json,.csv" style="display:none;" onchange="importFromFile(event)">
-        </div>
-
-        <span style="color:var(--border-hi);">|</span>
-
-        <!-- View Switchers -->
-        <div class="view-toggles">
-          <button id="btnViewBank" class="btn active" onclick="setViewMode('bank')" title="10-Bank Grouped View">Banks</button>
-          <button id="btnViewGrid" class="btn" onclick="setViewMode('grid')" title="Flat Card Grid">Grid</button>
-          <button id="btnViewTable" class="btn" onclick="setViewMode('table')" title="Data Table">Table</button>
-          <button id="btnViewSetlist" class="btn" onclick="setViewMode('setlist')" title="Gig Cheat Sheet">Cheat Sheet</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Preset Selection & Audition Bar (Until the "Audition Rig" button) -->
+    <!-- Preset Selection & Audition Bar (Until the "Active Preset Tab" button) -->
     <section class="single-nav-panel" id="presetListNavWrap" style="margin-bottom:6px;">
       <div class="single-nav-left">
         <button class="btn" onclick="selectPreviousPreset()" title="Previous Preset (Left Arrow)">◀ Prev</button>
@@ -339,6 +114,30 @@
         <button class="btn" onclick="switchMainTab('active-preset')" title="Switch to Active Preset tab" style="padding:7px 14px;background:#172235;border-color:var(--kemper-cyan);color:#fff;">
           Active Preset Tab ➔
         </button>
+      </div>
+    </section>
+
+    <!-- Preset Explorer Filter Row -->
+    <section class="explorer-toolbar">
+      <div class="filter-group">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="txtSearch" placeholder="Filter by rig, amp, author..." oninput="onFilterChanged()">
+        </div>
+
+        <div class="chip active" onclick="setToneFilter('all', this)">All</div>
+        <div class="chip" onclick="setToneFilter('cln', this)">CLN</div>
+        <div class="chip" onclick="setToneFilter('ucl', this)">UCL</div>
+        <div class="chip" onclick="setToneFilter('drv', this)">DRV</div>
+        <div class="chip" onclick="setToneFilter('hig', this)">HIG</div>
+      </div>
+
+      <!-- View Switchers -->
+      <div class="view-toggles">
+        <button id="btnViewBank" class="btn active" onclick="setViewMode('bank')" title="10-Bank Grouped View">Banks</button>
+        <button id="btnViewGrid" class="btn" onclick="setViewMode('grid')" title="Flat Card Grid">Grid</button>
+        <button id="btnViewTable" class="btn" onclick="setViewMode('table')" title="Data Table">Table</button>
+        <button id="btnViewSetlist" class="btn" onclick="setViewMode('setlist')" title="Gig Cheat Sheet">Cheat Sheet</button>
       </div>
     </section>
 
@@ -409,6 +208,198 @@
 
     <!-- ══════════════ TAB 4: ETC ══════════════ -->
     <div class="tab-panel" id="tabPanel_etc">
+
+      <!-- Main Control Bar (MIDI & Scanning) -->
+      <section class="control-panel">
+        <div class="control-row">
+          <!-- MIDI Port Configuration -->
+          <div class="control-group">
+            <label class="control-label">MIDI Input Port</label>
+            <select id="selMidiIn" onchange="onPortChanged()">
+              <option value="">(No MIDI input selected)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">MIDI Output Port</label>
+            <select id="selMidiOut" onchange="onPortChanged()">
+              <option value="">(No MIDI output selected)</option>
+            </select>
+          </div>
+
+          <div class="control-group auto-width">
+            <label class="control-label">MIDI Channel</label>
+            <select id="selMidiChannel" style="min-width: 80px;">
+              <option value="1" selected>Ch 1</option>
+              <option value="2">Ch 2</option>
+              <option value="3">Ch 3</option>
+              <option value="4">Ch 4</option>
+              <option value="5">Ch 5</option>
+              <option value="16">Ch 16</option>
+            </select>
+          </div>
+
+          <div class="control-group auto-width">
+            <label class="control-label">Preset Range</label>
+            <select id="selPresetRange" onchange="onRangePresetChanged()" style="min-width: 190px;">
+              <option value="100" selected>1 – 100 (20 Banks, 2 Rows)</option>
+              <option value="50">1 – 50 (Standard 10 Banks)</option>
+              <option value="125">1 – 125 (25 Banks / Level 2)</option>
+              <option value="500">1 – 500 (100 Banks)</option>
+              <option value="625">1 – 625 (125 Banks / Full Level 3)</option>
+              <option value="10">1 – 10 (Bank 1 & 2 Quick)</option>
+              <option value="custom">Custom Range...</option>
+            </select>
+          </div>
+
+          <div class="control-group auto-width" id="customRangeWrap" style="display: none;">
+            <label class="control-label">Start / End</label>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <input type="number" id="numRangeStart" min="1" max="625" value="1" style="width:60px;">
+              <span>–</span>
+              <input type="number" id="numRangeEnd" min="1" max="625" value="100" style="width:65px;">
+            </div>
+          </div>
+
+          <div class="control-group auto-width">
+            <label class="control-label">Scan Options</label>
+            <div style="font-size:12px;color:var(--kemper-cyan);padding-top:4px;font-weight:600;">
+              Names Only (Fast) • Full Details (All Parameters) • Live Active Rig Query
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons & Timing Settings -->
+        <div class="control-row"
+          style="justify-content: space-between; border-top: 1px solid var(--border); padding-top: 12px;">
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button id="btnStartScan" class="btn-primary" onclick="startExtraction('names')"
+              style="font-size: 14px; padding: 8px 18px;" title="Fast scan: captures preset names only across selected range">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              Scan Preset Names
+            </button>
+
+            <button id="btnStartScanDetails" class="btn-cyan" onclick="startDetailsExtraction()"
+              style="font-size: 14px; padding: 8px 18px;" title="Full scan: queries amp, cabinet, gain, EQs, stomps and effects for all presets in selected range">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/>
+              </svg>
+              Scan Preset Details
+            </button>
+
+            <button id="btnQueryCurrentPreset" class="btn" onclick="queryCurrentPresetDetails()"
+              style="font-size: 14px; padding: 8px 18px;" title="Query all details (amp, cab, gain, EQ, stomps) for the currently active preset">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+              </svg>
+              Query Current Preset Details
+            </button>
+
+            <button id="btnPauseScan" class="btn-amber" onclick="togglePauseExtraction()" style="display: none;">
+              Pause
+            </button>
+
+            <button id="btnCancelScan" class="btn-danger" onclick="cancelExtraction()" style="display: none;">
+              Cancel
+            </button>
+
+            <label
+              style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted);cursor:pointer;margin-left:8px;">
+              <input type="checkbox" id="chkRestoreInitial" checked>
+              Restore active rig after scan
+            </label>
+
+            <label
+              style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted);cursor:pointer;margin-left:8px;"
+              title="Mutes Kemper audio via Tuner (CC# 31) while scanning so presets cycle silently without audio disruption">
+              <input type="checkbox" id="chkSilentScan" checked>
+              Mute during scan (CC# 31)
+            </label>
+          </div>
+
+          <div style="display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--fg-muted);">
+            <span>Settling Delay:</span>
+            <select id="selDelayMs" style="padding: 3px 8px; font-size: 12px;">
+              <option value="150">150 ms (Fast)</option>
+              <option value="220" selected>220 ms (Recommended / Reliable)</option>
+              <option value="320">320 ms (Conservative)</option>
+              <option value="450">450 ms (Thorough)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Extraction Progress Indicator (Animated when active) -->
+      <section class="progress-wrap" id="progressWrap">
+        <div class="progress-header">
+          <div class="progress-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="spin">
+              <path
+                d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+            </svg>
+            <span id="progressText">Scanning Preset Names...</span>
+          </div>
+          <div class="progress-details" id="progressDetails">Preset 0 / 50 (0%) • Time left: --:--</div>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+      </section>
+
+      <!-- Summary Metrics -->
+      <section class="metrics-bar">
+        <div class="metric-card">
+          <span class="metric-lbl">Total Presets</span>
+          <span class="metric-val" id="metricTotal">0</span>
+          <span class="metric-sub" id="metricRangeSub">Slots 1 – 100 (20 Banks)</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-lbl">Scanned Rigs</span>
+          <span class="metric-val" style="color:var(--kemper-green);" id="metricExtracted">0</span>
+          <span class="metric-sub" id="metricExtractedSub">0 empty</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-lbl">Last Scan Date</span>
+          <span class="metric-val" style="font-size:14px;color:var(--fg-muted);" id="metricScanDate">Never</span>
+          <span class="metric-sub" id="metricScanDuration">—</span>
+        </div>
+      </section>
+
+      <!-- Export, Import & View Modes (Moved from Preset List) -->
+      <section class="explorer-toolbar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;justify-content:space-between;">
+          <!-- Export & Import Actions -->
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button onclick="exportToJson()" title="Save extracted presets to JSON file">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z" />
+              </svg>
+              Export JSON
+            </button>
+            <button onclick="exportToCsv()" title="Export presets to CSV spreadsheet">
+              Export CSV
+            </button>
+            <button onclick="exportToSetlistFormat()" title="Copy presets formatted for Setlist.json">
+              Copy for Setlist.json
+            </button>
+            <button onclick="loadFromWorkspaceSetlistJson()"
+              title="Load presets and effect mappings directly from Setlist.json in this workspace">
+              Load Setlist.json
+            </button>
+            <button onclick="openSetlistPrint()" title="Printable Setlist / Cheat Sheet">
+              Print Sheet
+            </button>
+            <button onclick="document.getElementById('fileImportJson').click()" title="Load presets from JSON or Rig Manager CSV file">
+              Import (JSON / CSV)
+            </button>
+            <input type="file" id="fileImportJson" accept=".json,.csv" style="display:none;" onchange="importFromFile(event)">
+          </div>
+        </div>
+      </section>
+
       <section class="etc-section">
         <div class="etc-header">
           <div>

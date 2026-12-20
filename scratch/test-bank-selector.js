@@ -172,4 +172,23 @@ if (!htmlAfterB41.includes('B41') || !htmlAfterB41.includes('bank-pill active" o
 }
 console.log('PASS: Tiers 21–30, 31–40, 41–50 and auto-alignment work!');
 
+console.log('\n--- Test 7: Tiers 51–60 .. 91–100 ---');
+setBankTier(91);
+const htmlTier91 = buildBankSelectorHtml(1);
+if (!htmlTier91.includes('51–60') || !htmlTier91.includes('91–100')) {
+  console.error('FAIL: Missing tier buttons 51–60 .. 91–100');
+  process.exit(1);
+}
+if (!htmlTier91.match(/>\s*B91\s*</) || !htmlTier91.match(/>\s*B100\s*</)) {
+  console.error('FAIL: Tier 91–100 does not contain B91 to B100');
+  process.exit(1);
+}
+selectPresetByNum(376); // Bank 76, Slot 1
+const htmlAfterB76 = elements.presetListBankPills.innerHTML;
+if (!htmlAfterB76.includes('B76') || !htmlAfterB76.includes('bank-pill active" onclick="selectPresetByNum(376)')) {
+  console.error('FAIL: Selecting preset 376 should auto-align to Tier 71–80 and activate B76');
+  process.exit(1);
+}
+console.log('PASS: Tiers 51–100 and auto-alignment work!');
+
 console.log('\nALL TESTS PASSED! 🎉');

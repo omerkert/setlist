@@ -1239,9 +1239,8 @@ async function sendProgramChange(presetNum) {
   const midiBank = Math.floor((presetNum - 1) / 128);
   const pcNum = (presetNum - 1) % 128;
 
-  if (midiBank > 0) {
-    sendMidiCC(32, midiBank);
-  }
+  // Always send CC# 32 (Bank Select LSB) before PC so the Kemper never uses a stale MIDI bank
+  sendMidiCC(32, midiBank);
   const msg = [0xC0 | (channel - 1), pcNum];
   sendRawMidi(msg, `Program Change #${presetNum} (B${bank} S${slot} | PC ${pcNum}${midiBank > 0 ? `, MIDI Bank ${midiBank}` : ''})`);
 }
@@ -1309,7 +1308,9 @@ function onIncomingMidiMessage(evt) {
     const preset = (midiBank * 128) + pc + 1;
     state.activePresetNumber = preset;
     state.selectedPresetNumber = preset;
-    $('metricActiveSlot').textContent = `Slot #${preset} (PC ${pc}${midiBank > 0 ? `, Bank ${midiBank}` : ''})`;
+    if ($('metricActiveSlot')) {
+      $('metricActiveSlot').textContent = `Slot #${preset} (PC ${pc}${midiBank > 0 ? `, Bank ${midiBank}` : ''})`;
+    }
     const p = state.presets[preset];
     if (p && $('tabBadgeActiveRig')) {
       $('tabBadgeActiveRig').textContent = p.name || `Preset #${preset}`;
@@ -1823,12 +1824,9 @@ function loadPresetDetails(presetNum, options = {}) {
       }
     };
 
-    // Staggered queries (~20ms intervals)
+    // Staggered queries (~20ms intervals; Amp/Cab/Author omitted)
     sendStringRequest(ADDR.rigName.page, ADDR.rigName.param, 'Rig Name');
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendStringRequest(ADDR.ampName.page, ADDR.ampName.param, 'Amp'); }, 20);
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendStringRequest(ADDR.cabName.page, ADDR.cabName.param, 'Cab'); }, 40);
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendStringRequest(ADDR.rigAuthor.page, ADDR.rigAuthor.param, 'Author'); }, 60);
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendStringRequest(ADDR.rigComment.page, ADDR.rigComment.param, 'Comment'); }, 80);
+    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendStringRequest(ADDR.rigComment.page, ADDR.rigComment.param, 'Comment'); }, 20);
 
     setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(ADDR.ampGain.page, ADDR.ampGain.param, 'Gain'); }, 100);
     setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(ADDR.ampVolume.page, ADDR.ampVolume.param, 'Amp Vol'); }, 120);
@@ -2019,7 +2017,7 @@ function renderActivePresetTab() {
   renderSinglePresetView(container, list);
 }
 
-// ── Bank Selector (1 Row of 10 Banks with 1–10 .. 41–50 Tier Selector) ──────
+// ── Bank Selector (1 Row of 10 Banks with 1–10 .. 91–100 Tier Selector) ─────
 let currentBankTierStart = 1;
 
 function setBankTier(startBank) {
@@ -2048,7 +2046,12 @@ function buildBankSelectorHtml(activeBank) {
     { label: '11–20', start: 11, end: 20 },
     { label: '21–30', start: 21, end: 30 },
     { label: '31–40', start: 31, end: 40 },
-    { label: '41–50', start: 41, end: 50 }
+    { label: '41–50', start: 41, end: 50 },
+    { label: '51–60', start: 51, end: 60 },
+    { label: '61–70', start: 61, end: 70 },
+    { label: '71–80', start: 71, end: 80 },
+    { label: '81–90', start: 81, end: 90 },
+    { label: '91–100', start: 91, end: 100 }
   ];
 
   const tierBtnsHtml = tiers.map(t => {
@@ -2460,10 +2463,10 @@ function selectPresetByNum(num, options = {}) {
   const bank = preset.bank || Math.ceil(num / 5);
 
   // Auto-align bank tier if selected preset is in a different tier
-  currentBankTierStart = Math.min(41, Math.floor((Math.max(1, bank) - 1) / 10) * 10 + 1);
+  currentBankTierStart = Math.min(91, Math.floor((Math.max(1, bank) - 1) / 10) * 10 + 1);
 
-  $('metricActiveRig').textContent = presetName;
-  $('metricActiveSlot').textContent = `Slot #${num} (Bank ${bank} • Slot ${preset.slot || (((num - 1) % 5) + 1)})`;
+  if ($('metricActiveRig')) $('metricActiveRig').textContent = presetName;
+  if ($('metricActiveSlot')) $('metricActiveSlot').textContent = `Slot #${num} (Bank ${bank} • Slot ${preset.slot || (((num - 1) % 5) + 1)})`;
 
   const badge = $('tabBadgeActiveRig');
   if (badge) {
@@ -2755,19 +2758,31 @@ function getKemperBankLeds(bankNum) {
   return [led1, led2, led3];
 }
 
+const KEMPER_LED_HEX = {
+  off: null,
+  blue: '#3b82f6',
+  yellow: '#facc15',
+  red: '#ef4444',
+  green: '#22c55e',
+  purple: '#a855f7',
+  white: '#f8fafc'
+};
+
+function getKemperPresetLedColor(bankNum) {
+  const [led1, led2] = getKemperBankLeds(bankNum);
+  return (led1 === 'off' || led1 === 'white') ? led2 : led1;
+}
+
+function renderPresetLedHtml(bankNum) {
+  const color = getKemperPresetLedColor(bankNum);
+  const hex = KEMPER_LED_HEX[color] || KEMPER_LED_HEX.blue;
+  return `<span class="bank-led preset-single-led" style="background:${hex};box-shadow:0 0 7px ${hex};" title="Kemper Preset LED: ${color}"></span>`;
+}
+
 function renderBankLedsHtml(bankNum) {
-  const hexMap = {
-    off: null,
-    blue: '#3b82f6',
-    yellow: '#facc15',
-    red: '#ef4444',
-    green: '#22c55e',
-    purple: '#a855f7',
-    white: '#f8fafc'
-  };
   const [led1, led2, led3] = getKemperBankLeds(bankNum);
   const ledHtml = (color, label) => {
-    const hex = hexMap[color];
+    const hex = KEMPER_LED_HEX[color];
     if (!hex) {
       return `<span class="bank-led is-off" title="${label}: Off"></span>`;
     }
@@ -3209,6 +3224,7 @@ function renderBankView(container, presets) {
         <div class="bank-header">
           <div class="bank-title-group">
             <span class="bank-badge">Bank ${bankNum}</span>
+            ${renderBankLedsHtml(bankNum)}
             <span class="bank-name">Bank ${bankNum} (${rigs.length} Rigs)</span>
           </div>
           <span class="bank-summary">Slots ${rigs[0].num} – ${rigs[rigs.length - 1].num}</span>
@@ -3243,7 +3259,7 @@ function renderPresetCardHtml(p) {
 
   const bankNum = p.bank || Math.ceil(p.num / 5);
   const slotNum = p.slot || ((p.num - 1) % 5) + 1;
-  const bankLedsHtml = renderBankLedsHtml(bankNum);
+  const presetLedHtml = renderPresetLedHtml(bankNum);
 
   return `
     <div class="preset-card ${isActive ? 'active-kemper' : ''} ${p.isEmpty ? 'empty-rig' : ''}" 
@@ -3255,7 +3271,7 @@ function renderPresetCardHtml(p) {
           <span class="preset-num">#${p.num}</span>
           <span class="preset-slot">B${bankNum}-S${slotNum}</span>
         </div>
-        ${bankLedsHtml}
+        ${presetLedHtml}
         <span class="tone-badge ${toneClass}">${toneLabel}</span>
       </div>
 
@@ -3263,16 +3279,8 @@ function renderPresetCardHtml(p) {
 
       <div class="preset-tags">
         <div class="tag-row">
-          <span class="tag-label">Amp:</span>
-          <span class="tag-val">${escapeHtml(p.amp || '—')}</span>
-        </div>
-        <div class="tag-row">
-          <span class="tag-label">Cab:</span>
-          <span class="tag-val">${escapeHtml(p.cab || '—')}</span>
-        </div>
-        <div class="tag-row">
-          <span class="tag-label">By:</span>
-          <span class="tag-val">${escapeHtml(p.author || 'Kemper Amps')}</span>
+          <span class="tag-label">Comment:</span>
+          <span class="tag-val" title="${escapeHtml(p.comment || '')}">${escapeHtml(p.comment || '—')}</span>
         </div>
       </div>
 
@@ -3326,15 +3334,12 @@ function renderTableView(container, presets) {
     return `
       <tr onclick="openSinglePresetView(${p.num})" style="cursor:pointer;" title="Click to view rig & toggle effect stomps">
         <td style="font-family:var(--font-mono);font-weight:700;">#${p.num}</td>
-        <td>Bank ${p.bank || Math.ceil(p.num / 5)} • Slot ${p.slot || ((p.num - 1) % 5) + 1}</td>
         <td style="font-weight:600;color:#fff;">${escapeHtml(p.name || '')}</td>
         <td>${escapeHtml(p.amp || '—')}</td>
-        <td>${escapeHtml(p.cab || '—')}</td>
         <td style="font-family:var(--font-mono);color:var(--kemper-amber);font-weight:700;">${gain}</td>
         <td style="font-family:var(--font-mono);">${ampVol}</td>
         <td style="font-family:var(--font-mono);">${rigVol}</td>
         <td style="font-family:var(--font-mono);color:var(--fg-muted);">${bass} / ${mid} / ${treb} / ${pres}</td>
-        <td>${escapeHtml(p.author || '—')}</td>
         <td onclick="event.stopPropagation()">
           <div style="display:flex;gap:4px;">
             <button class="btn-audition" style="padding:2px 8px;" onclick="auditionPreset(${p.num})">Play</button>
@@ -3350,15 +3355,12 @@ function renderTableView(container, presets) {
         <thead>
           <tr>
             <th>#</th>
-            <th>Location</th>
             <th>Rig Name</th>
             <th>Amp Model</th>
-            <th>Cabinet</th>
             <th>Gain</th>
             <th>Amp Vol</th>
             <th>Rig Vol</th>
             <th>B / M / T / P</th>
-            <th>Author</th>
             <th>Audition</th>
           </tr>
         </thead>
@@ -3579,13 +3581,15 @@ function updateMetrics() {
   $('metricExtracted').textContent = extractedCount;
   $('metricExtractedSub').textContent = `${list.length - extractedCount} empty`;
 
-  // Average Gain calculation
-  const validGains = list.map(p => p.gain).filter(g => g !== null && g !== undefined);
-  if (validGains.length > 0) {
-    const avg = validGains.reduce((a, b) => a + b, 0) / validGains.length;
-    $('metricAvgGain').textContent = avg.toFixed(1);
-  } else {
-    $('metricAvgGain').textContent = '—';
+  // Average Gain calculation (if metric element is present)
+  if ($('metricAvgGain')) {
+    const validGains = list.map(p => p.gain).filter(g => g !== null && g !== undefined);
+    if (validGains.length > 0) {
+      const avg = validGains.reduce((a, b) => a + b, 0) / validGains.length;
+      $('metricAvgGain').textContent = avg.toFixed(1);
+    } else {
+      $('metricAvgGain').textContent = '—';
+    }
   }
 
   if (state.lastScanTimestamp) {
