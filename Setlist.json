@@ -53,13 +53,13 @@
             [ { "CMP": 1 }, { "DIS": 0 }, { "": 0 }, { "": 0 }, { "BST": 0 }, { "PHA": 0 }, { "": 0 }, { "REV": 1 } ]
           ]
         },
-        { "pgm": "2-2", "label": "Falling for you" },
+        { "pgm": "2-2", "label": "Falling for you (REUSE)" },
         { "pgm": "2-3", "label": "Don't start now" },
         { "pgm": "2-4", "label": "Sweet 7 Nation" },
         { "pgm": "2-5", "label": "Don't know why" },
 
         { "pgm": "3-1", "label": "The Door" },
-        { "pgm": "3-2", "label": "APT" },
+        { "pgm": "3-2", "label": "APT (REUSE)" },
         { "pgm": "3-3", "label": "Get Lucky" },
         { "pgm": "3-4", "label": "How will I know" },
         { "pgm": "3-5", "label": "I love your Smile" },
@@ -314,7 +314,7 @@
         { "title": "Deja Vu",             "kp": "1-1", "gp": "56", "fm": "5" },
         { "title": "Don't know why",      "kp": "2-5", "gp": "64", "capo": "III" },
         { "title": "Don't Start Now",     "kp": "2-3", "gp": "65" },
-        { "title": "Falling for you",     "kp": "2-2", "gp": "56" },
+        { "title": "Falling for you",     "kp": "1-1", "gp": "56" },
         { "title": "Flowers",             "kp": "1-1", "gp": "56" },
         { "title": "Freedom! 90",         "kp": "1-2", "gp": "57", "key": "C" },
         { "title": "Get Lucky",           "kp": "3-3", "gp": "66" },
@@ -322,7 +322,7 @@
         { "title": "How will I know",     "kp": "1-4", "gp": "58" },
         { "title": "I'm Outta Love",      "kp": "1-1", "gp": "57" },
         { "title": "I feel it coming",    "kp": "1-1", "gp": "56" },
-        { "title": "I love your smile",   "kp": "1-1", "gp": "56" },
+        { "title": "I love your smile",   "kp": "3-5", "gp": "56" },
         { "title": "I want you back",     "kp": "1-1", "gp": "56" },
         { "title": "Kiss",                "kp": "1-4", "gp": "57" },
         { "title": "Let me love you",     "kp": "2-1", "gp": "57" },
@@ -341,8 +341,40 @@
         { "title": "Thank you next",      "kp": "1-1", "gp": "56" },
         { "title": "Valerie",             "kp": "1-2", "gp": "56" }
       ],
-      "setlists": [{
-        "name": "UJ Dietikon",
+      "setlists": [ {
+        "name": "UJ SPOT",
+        "songs": [
+          { "title": "Love Foolosophy" },
+          { "title": "Mercy" },
+          { "title": "The way you make" },
+          { "title": "Valerie" },
+          { "title": "Falling for you" },
+          { "title": "Deja Vu" },
+          { "title": "Man in the mirror" },
+          { "title": "Rolling the deep" },
+          { "title": "Let me love you" },
+          { "title": "So easy to fall" },
+          { "title": "Kiss" },
+          
+          { "title": "BREAK" },
+          
+          { "title": "How will I know" },          
+          { "title": "Stuck in the middle" },
+          { "title": "About Damn Time" },
+          { "title": "Sweet 7 Nation" },
+          { "title": "Flowers" },
+          { "title": "Don't Start Now" },
+          { "title": "Sing it back" },
+          { "title": "Get Lucky" },
+          { "title": "I love your smile" },
+          { "title": "APT" },
+          { "title": "I'm Outta Love" },
+          { "title": "Lost in Music" },
+          { "title": "Freedom! 90" },
+          { "title": "Hard To Handle" }
+        ]
+      }, {
+        "name": "UJ Full",
         "songs": [
           { "title": "How will I know" },          
           { "title": "Love Foolosophy" },
@@ -489,6 +521,7 @@
         { "title": "Born to be Wild",         "kp": "11-4", "gp": "10" },
         { "title": "Brown Eyed Girl",         "kp": "11-1", "gp": "5" },
         { "title": "Crazy little thing",      "kp": "11-1", "gp": "6" },
+        { "title": "Cream",                   "kp": "11-2", "gp": "9" },
         { "title": "Dance with MANDO",        "kp": "13-2", "gp": "11" },
         { "title": "Dancing in the Dark",     "kp": "11-4", "gp": "9" },
         { "title": "Dancing on the Ceiling",  "kp": "14-3", "gp": "18" },
@@ -534,24 +567,44 @@
       ],
       "setlists" :[
       {
-        "name": "CN Arbon",
+        "name": "CN PARTY",
         "songs": [
-          { "title": "Down Down" },
-          { "title": "Let me entertain you" },
           { "title": "Shutup and Dance" },
-          { "title": "Fly Away" },
+          { "title": "Faith" },
+          { "title": "Kiss" },
           { "title": "This Love" },
-          { "title": "Shake it off" },
-          { "title": "Are you gbm girl" },
-          { "title": "Ob-La-Di" },
-          { "title": "Baila Morena" },
-          { "title": "Dancing on the Ceiling" },
-          { "title": "99 Luftballons" },          
+          { "title": "I want to break free" },
+          { "title": "Brown Eyed Girl" },
+          { "title": "Honky Tonk Women" },
+          { "title": "Fly Away" },
           { "title": "Rocking all over" },
+          { "title": "Baila Morena" },
+          { "title": "Baby one more time" },
+
+          { "title": "BREAK" },
+
+          { "title": "Dance with MANDO" },
+          { "title": "Shake it off" },
+          { "title": "All the small things" },
+          { "title": "Song 2" },
+          { "title": "99 Luftballons" },          
           { "title": "I love Rock N Roll" },
-          { "title": "Tage wie diese" },
+          { "title": "Sex on Fire" },
+          { "title": "Born to be Wild" },
+          { "title": "Highway to hell" },
           { "title": "Whats Up (FAST)" },
-          { "title": "W. Nuss" }
+          { "title": "Angels" },
+
+          { "title": "BREAK" },
+          
+          { "title": "Crazy little thing" },
+          { "title": "Are you gbm girl" },
+          { "title": "Dancing in the Dark" },
+          { "title": "Ob-La-Di" },
+          { "title": "Long Train Running" },
+          { "title": "Summer of 69" },
+          { "title": "Bad Moon Rising" },
+          { "title": "Another Brick" }
         ]
       },
       {
@@ -611,7 +664,7 @@
         ]
       },
       {
-        "name": "CN Arbon",
+        "name": "CN SUMMER",
         "songs": [
           { "title": "Dock of the Bay" },
           { "title": "Sing" },
