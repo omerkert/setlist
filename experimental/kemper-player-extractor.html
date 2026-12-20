@@ -1,0 +1,4691 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kemper Profiler Player — Preset & Settings Extractor</title>
+  <style>
+    :root {
+      --bg: #0b0f16;
+      --panel: #131924;
+      --card: #182030;
+      --card-hover: #1f2a40;
+      --border: #243047;
+      --border-hi: #3b4d70;
+      --fg: #e6edf8;
+      --fg-muted: #8b9bb4;
+      --fg-dim: #546682;
+
+      /* Kemper signature colors */
+      --kemper-green: #00e676;
+      --kemper-green-glow: rgba(0, 230, 118, 0.25);
+      --kemper-amber: #ffb300;
+      --kemper-amber-glow: rgba(255, 179, 0, 0.25);
+      --kemper-cyan: #00d4ff;
+      --kemper-cyan-glow: rgba(0, 212, 255, 0.25);
+      --kemper-red: #ff3366;
+      --kemper-red-glow: rgba(255, 51, 102, 0.25);
+
+      --accent: var(--kemper-green);
+      --accent-glow: var(--kemper-green-glow);
+
+      --radius-sm: 6px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --font-mono: "SF Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-hi);
+    }
+
+    /* Header */
+    header {
+      background: rgba(19, 25, 36, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 10px 20px;
+    }
+
+    .top-bar {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .kemper-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #1b2638, #0e1420);
+      border: 1px solid var(--border-hi);
+      padding: 6px 12px;
+      border-radius: var(--radius);
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .kemper-logo-led {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--fg-dim);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+      transition: all 0.25s;
+    }
+
+    .kemper-logo-led.online {
+      background: var(--kemper-green);
+      box-shadow: 0 0 10px var(--kemper-green);
+    }
+
+    .kemper-logo-led.demo {
+      background: var(--kemper-amber);
+      box-shadow: 0 0 10px var(--kemper-amber);
+    }
+
+    .kemper-logo-led.error {
+      background: var(--kemper-red);
+      box-shadow: 0 0 10px var(--kemper-red);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--kemper-green);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* Header Actions & LEDs */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .led-cluster {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #0f141e;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: var(--fg-muted);
+    }
+
+    .led-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2a3549;
+      transition: background 0.1s, box-shadow 0.1s;
+    }
+
+    .led.tx-on {
+      background: var(--kemper-cyan);
+      box-shadow: 0 0 8px var(--kemper-cyan);
+    }
+
+    .led.rx-on {
+      background: var(--kemper-green);
+      box-shadow: 0 0 8px var(--kemper-green);
+    }
+
+    /* Standard Button Styles */
+    button,
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--fg);
+      background: #1e283b;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    button:hover:not(:disabled),
+    .btn:hover:not(:disabled) {
+      background: #283750;
+      border-color: var(--border-hi);
+      color: #fff;
+    }
+
+    button:disabled,
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: #34d399;
+      color: #042217;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #10b981, #34d399);
+      color: #021a11;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
+    }
+
+    button.btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    button.btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.3);
+      border-color: #ef4444;
+      color: #fff;
+    }
+
+    button.btn-amber {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+
+    button.btn-amber:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.3);
+      border-color: #f59e0b;
+      color: #fff;
+    }
+
+    select,
+    input[type="text"],
+    input[type="number"] {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--fg);
+      background: #111723;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--kemper-cyan);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Control Panel */
+    .control-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 200px;
+    }
+
+    .control-group.auto-width {
+      flex: 0 0 auto;
+    }
+
+    .control-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      background: #0f141e;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .toggle-pill button {
+      border: none;
+      background: transparent;
+      padding: 4px 12px;
+      font-size: 12px;
+      border-radius: 999px;
+      color: var(--fg-muted);
+      min-height: auto;
+    }
+
+    .toggle-pill button.active {
+      background: var(--border-hi);
+      color: #fff;
+    }
+
+    /* Extraction Progress Banner */
+    .progress-wrap {
+      background: #0e1420;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-wrap.active {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .progress-title {
+      font-weight: 700;
+      color: var(--kemper-green);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-details {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #1a2233;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #059669, #00e676, #00d4ff);
+      border-radius: 999px;
+      transition: width 0.15s ease;
+      box-shadow: 0 0 10px rgba(0, 230, 118, 0.5);
+    }
+
+    /* Metrics Bar */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-lbl {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: #fff;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--fg-dim);
+    }
+
+    /* Presets Explorer Toolbar */
+    .explorer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 220px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding-left: 28px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: var(--fg-dim);
+      pointer-events: none;
+    }
+
+    .chip {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #111723;
+      color: var(--fg-muted);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--border-hi);
+      color: #fff;
+    }
+
+    .chip.active {
+      background: var(--border-hi);
+      border-color: var(--kemper-cyan);
+      color: #fff;
+    }
+
+    .view-toggles {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Views: Bank View / Grid View / Table View / Setlist View */
+    .view-content {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Bank View */
+    .bank-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .bank-header {
+      background: linear-gradient(90deg, #161f2e, #131a26);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .bank-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bank-badge {
+      background: #0f1622;
+      border: 1px solid var(--border-hi);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: var(--kemper-cyan);
+    }
+
+    .bank-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .bank-summary {
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    .bank-rigs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      padding: 14px;
+    }
+
+    /* Flat Grid View */
+    .flat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    /* Preset Card */
+    .preset-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .preset-card:hover {
+      background: var(--card-hover);
+      border-color: var(--border-hi);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .preset-card.active-kemper {
+      border-color: var(--kemper-green);
+      box-shadow: 0 0 15px var(--kemper-green-glow);
+    }
+
+    .preset-card.empty-rig {
+      opacity: 0.45;
+      background: #111622;
+    }
+
+    .preset-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preset-idx-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-num {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: #0d121c;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .preset-slot {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--kemper-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tone-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .tone-clean {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+
+    .tone-crunch {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .tone-lead {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .tone-highgain {
+      background: rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+    }
+
+    .preset-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .preset-tags {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--fg-muted);
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag-label {
+      color: var(--fg-dim);
+      font-weight: 600;
+      min-width: 32px;
+    }
+
+    .tag-val {
+      color: var(--fg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Mini Tone Gauges inside card */
+    .preset-meters {
+      background: #0f1420;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+    }
+
+    .mini-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mini-meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--fg-dim);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .mini-meter-val {
+      font-family: var(--font-mono);
+      color: #fff;
+    }
+
+    .mini-bar {
+      height: 4px;
+      background: #1e283b;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      background: var(--kemper-green);
+      border-radius: 2px;
+    }
+
+    .mini-bar-fill.amber {
+      background: var(--kemper-amber);
+    }
+
+    .mini-bar-fill.cyan {
+      background: var(--kemper-cyan);
+    }
+
+    .mini-bar-fill.red {
+      background: var(--kemper-red);
+    }
+
+    /* Card Footer Buttons */
+    .preset-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-audition {
+      font-size: 11px;
+      padding: 4px 10px;
+      background: rgba(0, 230, 118, 0.12);
+      border-color: rgba(0, 230, 118, 0.35);
+      color: var(--kemper-green);
+      border-radius: 4px;
+    }
+
+    .btn-audition:hover {
+      background: rgba(0, 230, 118, 0.25);
+      color: #fff;
+      border-color: var(--kemper-green);
+    }
+
+    /* Table View */
+    .table-container {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow-x: auto;
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background: #111723;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    th:hover {
+      color: #fff;
+    }
+
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--fg);
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    tr.active-row td {
+      background: rgba(0, 230, 118, 0.08);
+    }
+
+    /* Setlist View (Cheat sheet) */
+    .setlist-view {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .setlist-bank-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setlist-bank-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--kemper-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .setlist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: #101622;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .setlist-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .setlist-slot-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--fg-muted);
+      min-width: 20px;
+    }
+
+    .setlist-name {
+      font-weight: 600;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Modal / Inspector */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .modal-card {
+      background: #141b28;
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      background: #101622;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Rotary Knobs & Sliders in Inspector */
+    .knobs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 16px;
+      text-align: center;
+    }
+
+    .knob-box {
+      background: #0d121c;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .knob-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+    }
+
+    .knob-display {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--kemper-green);
+    }
+
+    .knob-svg {
+      width: 60px;
+      height: 60px;
+    }
+
+    /* Live Diagnostics Console (Collapsible) */
+    .diag-drawer {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .diag-summary {
+      padding: 12px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .diag-summary:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .diag-content {
+      border-top: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .diag-log {
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      height: 180px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 8px 12px;
+      line-height: 1.6;
+    }
+
+    .log-line {
+      display: flex;
+      gap: 8px;
+    }
+
+    .log-time {
+      color: var(--fg-dim);
+    }
+
+    .log-tx {
+      color: var(--kemper-cyan);
+      font-weight: 600;
+    }
+
+    .log-rx {
+      color: var(--kemper-green);
+      font-weight: 600;
+    }
+
+    .log-sys {
+      color: var(--kemper-amber);
+      font-weight: 600;
+    }
+
+    .log-text {
+      color: var(--fg-muted);
+      word-break: break-all;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--fg-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      fill: var(--fg-dim);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: scale(0.98);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* ── Single Preset Mode & Stompboard Styles ────────────────────────── */
+    .single-preset-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .single-nav-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .single-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .preset-dropdown-picker {
+      font-size: 14px;
+      font-weight: 700;
+      background: #0f1522;
+      border: 1px solid var(--border-hi);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      min-width: 260px;
+    }
+
+    .bank-quick-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .bank-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #0e1420;
+      color: var(--fg-muted);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+
+    .bank-pill:hover {
+      border-color: var(--border-hi);
+      color: #fff;
+    }
+
+    .bank-pill.active {
+      background: var(--border-hi);
+      border-color: var(--kemper-cyan);
+      color: #fff;
+    }
+
+    /* Single Hero Card */
+    .single-hero-card {
+      background: linear-gradient(135deg, #172030, #101624);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .single-hero-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .single-hero-sub {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--kemper-cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .single-hero-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .single-hero-meta {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--fg-muted);
+      flex-wrap: wrap;
+    }
+
+    .single-hero-meta span strong {
+      color: var(--fg);
+    }
+
+    /* Effects Pedalboard Container */
+    .pedalboard-container {
+      background: #0b1019;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.6);
+    }
+
+    .pedalboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pedalboard-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--fg-muted);
+      flex-wrap: wrap;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .pedals-row-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pedals-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .pedals-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .pedals-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Kemper Stomp Pedal Box */
+    .effect-pedal {
+      background: #121826;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .pedal-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+    }
+
+    .pedal-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pedal-slot-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--fg-dim);
+      text-transform: uppercase;
+    }
+
+    .pedal-state-badge {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      transition: all 0.2s;
+    }
+
+    .pedal-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      text-align: center;
+      line-height: 1.25;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pedal-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* Stomp Foot Switch Button */
+    .stomp-switch-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .stomp-led {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.8);
+      background: #1e2738;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+      transition: all 0.2s;
+    }
+
+    .stomp-button {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #475569, #1e293b 70%, #0f172a);
+      border: 3px solid #64748b;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s;
+      position: relative;
+    }
+
+    .stomp-button:hover {
+      border-color: #94a3b8;
+    }
+
+    .stomp-button:active {
+      transform: translateY(2px) scale(0.96);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .stomp-inner-bezel {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #64748b, #334155);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stomp-inner-center {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 1px solid rgba(0, 0, 0, 0.5);
+    }
+
+    .pedal-type-select {
+      font-size: 11px;
+      background: #0f1522;
+      border: 1px solid var(--border);
+      color: var(--fg-muted);
+      border-radius: 4px;
+      padding: 3px 6px;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    /* ── Standard Kemper Color Classes ───────────────────────────────── */
+    /* RED: Distortion, Boost, Drive, Fuzz */
+    .fx-color-red .pedal-stripe {
+      background: #ef4444;
+    }
+
+    .fx-color-red .pedal-tag {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .fx-color-red.is-on {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.18), #131926 65%);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.35);
+    }
+
+    .fx-color-red.is-on .stomp-led {
+      background: #ef4444;
+      box-shadow: 0 0 14px #ef4444, 0 0 28px rgba(239, 68, 68, 0.7);
+    }
+
+    .fx-color-red.is-on .pedal-state-badge {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .fx-color-red.is-on .stomp-button {
+      border-color: #ef4444;
+    }
+
+    /* GREEN: Delay, Reverb */
+    .fx-color-green .pedal-stripe {
+      background: #10b981;
+    }
+
+    .fx-color-green .pedal-tag {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    .fx-color-green.is-on {
+      border-color: #10b981;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.18), #131926 65%);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+    }
+
+    .fx-color-green.is-on .stomp-led {
+      background: #10b981;
+      box-shadow: 0 0 14px #10b981, 0 0 28px rgba(16, 185, 129, 0.7);
+    }
+
+    .fx-color-green.is-on .pedal-state-badge {
+      background: #10b981;
+      color: #022217;
+    }
+
+    .fx-color-green.is-on .stomp-button {
+      border-color: #10b981;
+    }
+
+    /* BLUE: Chorus, Tremolo, Vibrato, Rotary, MicroPitch */
+    .fx-color-blue .pedal-stripe {
+      background: #3b82f6;
+    }
+
+    .fx-color-blue .pedal-tag {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+    }
+
+    .fx-color-blue.is-on {
+      border-color: #3b82f6;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.18), #131926 65%);
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.35);
+    }
+
+    .fx-color-blue.is-on .stomp-led {
+      background: #3b82f6;
+      box-shadow: 0 0 14px #3b82f6, 0 0 28px rgba(59, 130, 246, 0.7);
+    }
+
+    .fx-color-blue.is-on .pedal-state-badge {
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    .fx-color-blue.is-on .stomp-button {
+      border-color: #3b82f6;
+    }
+
+    /* PURPLE: Phaser, Flanger, Univibe */
+    .fx-color-purple .pedal-stripe {
+      background: #a855f7;
+    }
+
+    .fx-color-purple .pedal-tag {
+      background: rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
+    }
+
+    .fx-color-purple.is-on {
+      border-color: #a855f7;
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.18), #131926 65%);
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.35);
+    }
+
+    .fx-color-purple.is-on .stomp-led {
+      background: #a855f7;
+      box-shadow: 0 0 14px #a855f7, 0 0 28px rgba(168, 85, 247, 0.7);
+    }
+
+    .fx-color-purple.is-on .pedal-state-badge {
+      background: #a855f7;
+      color: #fff;
+    }
+
+    .fx-color-purple.is-on .stomp-button {
+      border-color: #a855f7;
+    }
+
+    /* AMBER: Compressor, Noise Gate, Wah */
+    .fx-color-amber .pedal-stripe {
+      background: #f59e0b;
+    }
+
+    .fx-color-amber .pedal-tag {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+    }
+
+    .fx-color-amber.is-on {
+      border-color: #f59e0b;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.18), #131926 65%);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .fx-color-amber.is-on .stomp-led {
+      background: #f59e0b;
+      box-shadow: 0 0 14px #f59e0b, 0 0 28px rgba(245, 158, 11, 0.7);
+    }
+
+    .fx-color-amber.is-on .pedal-state-badge {
+      background: #f59e0b;
+      color: #1a1002;
+    }
+
+    .fx-color-amber.is-on .stomp-button {
+      border-color: #f59e0b;
+    }
+
+    /* CYAN: Equalizer */
+    .fx-color-cyan .pedal-stripe {
+      background: #06b6d4;
+    }
+
+    .fx-color-cyan .pedal-tag {
+      background: rgba(6, 182, 212, 0.2);
+      color: #a5f3fc;
+    }
+
+    .fx-color-cyan.is-on {
+      border-color: #06b6d4;
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.18), #131926 65%);
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
+    }
+
+    .fx-color-cyan.is-on .stomp-led {
+      background: #06b6d4;
+      box-shadow: 0 0 14px #06b6d4, 0 0 28px rgba(6, 182, 212, 0.7);
+    }
+
+    .fx-color-cyan.is-on .pedal-state-badge {
+      background: #06b6d4;
+      color: #022026;
+    }
+
+    /* TURQUOISE: Compressor */
+    .fx-color-turquoise .pedal-stripe {
+      background: #14b8a6;
+    }
+
+    .fx-color-turquoise .pedal-tag {
+      background: rgba(20, 184, 166, 0.2);
+      color: #5eead4;
+    }
+
+    .fx-color-turquoise.is-on {
+      border-color: #14b8a6;
+      background: linear-gradient(180deg, rgba(20, 184, 166, 0.2), #131926 65%);
+      box-shadow: 0 0 20px rgba(20, 184, 166, 0.35);
+    }
+
+    .fx-color-turquoise.is-on .stomp-led {
+      background: #14b8a6;
+      box-shadow: 0 0 14px #14b8a6, 0 0 28px rgba(20, 184, 166, 0.7);
+    }
+
+    .fx-color-turquoise.is-on .pedal-state-badge {
+      background: #14b8a6;
+      color: #022421;
+    }
+
+    .fx-color-turquoise.is-on .stomp-button {
+      border-color: #14b8a6;
+    }
+
+    /* EMPTY / BYPASS */
+    .fx-color-empty .pedal-stripe {
+      background: #475569;
+    }
+
+    .fx-color-empty .pedal-tag {
+      background: rgba(71, 85, 105, 0.25);
+      color: #94a3b8;
+    }
+
+    .fx-color-empty .pedal-name {
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    /* OFF STATE FOR ALL */
+    .effect-pedal.is-off {
+      opacity: 0.52;
+      background: #0e131d;
+      border-color: #1a2232;
+    }
+
+    .effect-pedal.is-off:hover {
+      opacity: 0.88;
+      border-color: var(--border-hi);
+    }
+
+    .effect-pedal.is-off .stomp-led {
+      background: #1b2332;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .effect-pedal.is-off .pedal-state-badge {
+      background: #1c2636;
+      color: var(--fg-dim);
+    }
+
+    /* ── Fixed Pre & Fixed Post FX Modules ───────────────────────────── */
+    .fixed-fx-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fixed-fx-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .fixed-fx-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fixed-fx-pill {
+      font-size: 10px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--fg-muted);
+      border: 1px solid var(--border);
+      letter-spacing: 0.04em;
+    }
+
+    .fixed-fx-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 1200px) {
+      .fixed-fx-grid-6 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .fixed-fx-grid-6 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .fixed-fx-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      max-width: 580px;
+    }
+
+    @media (max-width: 640px) {
+      .fixed-fx-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .fixed-pedal-card {
+      background: #111724;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      user-select: none;
+    }
+
+    .fixed-pedal-card .pedal-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .fixed-card-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .fixed-slot-id {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--fg-dim);
+      text-transform: uppercase;
+    }
+
+    .fixed-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      text-align: center;
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+    }
+
+    .fixed-switch-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #192233;
+      border: 1px solid var(--border-hi);
+      color: var(--fg);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .fixed-switch-btn:hover {
+      background: #232f46;
+      border-color: #fff;
+      color: #fff;
+    }
+
+    .fixed-switch-btn:active {
+      transform: scale(0.96);
+    }
+
+    .fixed-jewel-led {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #1c2637;
+      border: 1px solid rgba(0, 0, 0, 0.7);
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    /* Fixed Card Active Color Themes */
+    .fixed-pedal-card.fx-color-amber.is-on {
+      border-color: #f59e0b;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.15), #111724 60%);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.25);
+    }
+
+    .fixed-pedal-card.fx-color-amber.is-on .fixed-jewel-led {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b, 0 0 18px rgba(245, 158, 11, 0.8);
+    }
+
+    .fixed-pedal-card.fx-color-amber.is-on .pedal-state-badge {
+      background: #f59e0b;
+      color: #1a1002;
+    }
+
+    .fixed-pedal-card.fx-color-turquoise.is-on {
+      border-color: #14b8a6;
+      background: linear-gradient(180deg, rgba(20, 184, 166, 0.16), #111724 60%);
+      box-shadow: 0 0 16px rgba(20, 184, 166, 0.25);
+    }
+
+    .fixed-pedal-card.fx-color-turquoise.is-on .fixed-jewel-led {
+      background: #14b8a6;
+      box-shadow: 0 0 10px #14b8a6, 0 0 18px rgba(20, 184, 166, 0.8);
+    }
+
+    .fixed-pedal-card.fx-color-turquoise.is-on .pedal-state-badge {
+      background: #14b8a6;
+      color: #022421;
+    }
+
+    .fixed-pedal-card.fx-color-cyan.is-on {
+      border-color: #06b6d4;
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.15), #111724 60%);
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.25);
+    }
+
+    .fixed-pedal-card.fx-color-cyan.is-on .fixed-jewel-led {
+      background: #06b6d4;
+      box-shadow: 0 0 10px #06b6d4, 0 0 18px rgba(6, 182, 212, 0.8);
+    }
+
+    .fixed-pedal-card.fx-color-cyan.is-on .pedal-state-badge {
+      background: #06b6d4;
+      color: #022026;
+    }
+
+    .fixed-pedal-card.fx-color-red.is-on {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.15), #111724 60%);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.25);
+    }
+
+    .fixed-pedal-card.fx-color-red.is-on .fixed-jewel-led {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444, 0 0 18px rgba(239, 68, 68, 0.8);
+    }
+
+    .fixed-pedal-card.fx-color-red.is-on .pedal-state-badge {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .fixed-pedal-card.fx-color-blue.is-on {
+      border-color: #3b82f6;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.15), #111724 60%);
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.25);
+    }
+
+    .fixed-pedal-card.fx-color-blue.is-on .fixed-jewel-led {
+      background: #3b82f6;
+      box-shadow: 0 0 10px #3b82f6, 0 0 18px rgba(59, 130, 246, 0.8);
+    }
+
+    .fixed-pedal-card.fx-color-blue.is-on .pedal-state-badge {
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    .fixed-pedal-card.is-off {
+      opacity: 0.55;
+      background: #0d121c;
+      border-color: #1a2232;
+    }
+
+    .fixed-pedal-card.is-off:hover {
+      opacity: 0.88;
+      border-color: var(--border-hi);
+    }
+
+    .fixed-pedal-card.is-off .fixed-jewel-led {
+      background: #1b2332;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .fixed-pedal-card.is-off .pedal-state-badge {
+      background: #1c2636;
+      color: var(--fg-dim);
+    }
+
+    /* Amp Stage Divider between Pre-Stomps and Post-Effects */
+    .amp-stage-divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 4px 0;
+    }
+
+    .amp-stage-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-hi), transparent);
+    }
+
+    .amp-stage-badge {
+      background: linear-gradient(135deg, #182234, #0f1522);
+      border: 1px solid var(--kemper-amber);
+      box-shadow: 0 0 14px rgba(255, 179, 0, 0.2);
+      border-radius: 999px;
+      padding: 6px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Single Preset Tone Controls & Ribbon */
+    .single-tone-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bank-slots-ribbon {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 768px) {
+      .bank-slots-ribbon {
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      }
+    }
+
+    .ribbon-slot-btn {
+      background: #0f1522;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+    }
+
+    .ribbon-slot-btn:hover {
+      background: var(--card-hover);
+      border-color: var(--border-hi);
+    }
+
+    .ribbon-slot-btn.active {
+      border-color: var(--kemper-green);
+      background: rgba(0, 230, 118, 0.08);
+      box-shadow: 0 0 10px rgba(0, 230, 118, 0.2);
+    }
+
+    .ribbon-slot-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--kemper-cyan);
+      text-transform: uppercase;
+    }
+
+    .ribbon-slot-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Print styles */
+    @media print {
+      body {
+        background: #fff !important;
+        color: #000 !important;
+      }
+
+      header,
+      .control-panel,
+      .explorer-toolbar,
+      .diag-drawer,
+      button,
+      .btn {
+        display: none !important;
+      }
+
+      .view-content {
+        display: block !important;
+      }
+
+      .bank-section {
+        border: 1px solid #ccc !important;
+        break-inside: avoid;
+        margin-bottom: 20px;
+      }
+
+      .bank-header {
+        background: #eee !important;
+        color: #000 !important;
+      }
+
+      .preset-card {
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+      }
+
+      .preset-name,
+      .preset-num {
+        color: #000 !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="top-bar">
+      <div class="brand-wrap">
+        <div class="kemper-badge">
+          <div class="kemper-logo-led" id="topLed"></div>
+          <div>
+            <div class="brand-title">Rig-Player</div>
+            <div class="brand-subtitle">Preset & Settings Extractor</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- TX / RX Activity LED Indicators -->
+        <div class="led-cluster">
+          <div class="led-item">
+            <div class="led" id="ledTx"></div>
+            <span>TX</span>
+          </div>
+          <div class="led-item">
+            <div class="led" id="ledRx"></div>
+            <span>RX</span>
+          </div>
+          <span style="color:var(--fg-dim)">|</span>
+          <span id="connStatusText">Offline</span>
+        </div>
+
+        <!-- Mode Toggle: Real Kemper vs Demo Mode -->
+        <div class="toggle-pill">
+          <button id="btnModeHardware" class="active" onclick="setMode('hardware')">Hardware</button>
+          <button id="btnModeDemo" onclick="setMode('demo')">Demo Mode</button>
+        </div>
+
+        <button id="btnMidiConnect" class="btn-primary" onclick="toggleMidiConnection()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5-9c.83 0 1.5-.67 1.5-1.5S7.83 8 7 8s-1.5.67-1.5 1.5S6.17 11 7 11zm10 0c.83 0 1.5-.67 1.5-1.5S17.83 8 17 8s-1.5.67-1.5 1.5.67 1.5 1.5 1.5zm-5 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z" />
+          </svg>
+          Connect MIDI
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Work Area -->
+  <main>
+
+    <!-- Main Control Bar -->
+    <section class="control-panel">
+      <div class="control-row">
+        <!-- MIDI Port Configuration -->
+        <div class="control-group">
+          <label class="control-label">MIDI Input Port</label>
+          <select id="selMidiIn" onchange="onPortChanged()">
+            <option value="">(No MIDI input selected)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">MIDI Output Port</label>
+          <select id="selMidiOut" onchange="onPortChanged()">
+            <option value="">(No MIDI output selected)</option>
+          </select>
+        </div>
+
+        <div class="control-group auto-width">
+          <label class="control-label">MIDI Channel</label>
+          <select id="selMidiChannel" style="min-width: 80px;">
+            <option value="1" selected>Ch 1</option>
+            <option value="2">Ch 2</option>
+            <option value="3">Ch 3</option>
+            <option value="4">Ch 4</option>
+            <option value="5">Ch 5</option>
+            <option value="16">Ch 16</option>
+          </select>
+        </div>
+
+        <div class="control-group auto-width">
+          <label class="control-label">Preset Range</label>
+          <select id="selPresetRange" onchange="onRangePresetChanged()" style="min-width: 170px;">
+            <option value="50" selected>1 – 50 (Standard 10 Banks)</option>
+            <option value="125">1 – 125 (Extended Levels)</option>
+            <option value="10">1 – 10 (Bank 1 & 2 Quick)</option>
+            <option value="custom">Custom Range...</option>
+          </select>
+        </div>
+
+        <div class="control-group auto-width" id="customRangeWrap" style="display: none;">
+          <label class="control-label">Start / End</label>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <input type="number" id="numRangeStart" min="1" max="128" value="1" style="width:60px;">
+            <span>–</span>
+            <input type="number" id="numRangeEnd" min="1" max="128" value="50" style="width:60px;">
+          </div>
+        </div>
+
+        <div class="control-group auto-width">
+          <label class="control-label">Extract Settings</label>
+          <select id="selExtractionDepth" style="min-width: 180px;">
+            <option value="full" selected>All Settings (Gain, Vol, EQ)</option>
+            <option value="quick">Fast (Names & Tags Only)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Action Buttons & Timing Settings -->
+      <div class="control-row"
+        style="justify-content: space-between; border-top: 1px solid var(--border); padding-top: 12px;">
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <button id="btnStartScan" class="btn-primary" onclick="startExtraction()"
+            style="font-size: 14px; padding: 8px 18px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            Extract All Presets
+          </button>
+
+          <button id="btnPauseScan" class="btn-amber" onclick="togglePauseExtraction()" style="display: none;">
+            Pause
+          </button>
+
+          <button id="btnCancelScan" class="btn-danger" onclick="cancelExtraction()" style="display: none;">
+            Cancel
+          </button>
+
+          <label
+            style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted);cursor:pointer;margin-left:8px;">
+            <input type="checkbox" id="chkRestoreInitial" checked>
+            Restore active rig after scan
+          </label>
+        </div>
+
+        <div style="display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--fg-muted);">
+          <span>Settling Delay:</span>
+          <select id="selDelayMs" style="padding: 3px 8px; font-size: 12px;">
+            <option value="120">120 ms (Fast)</option>
+            <option value="180" selected>180 ms (Reliable)</option>
+            <option value="260">260 ms (Conservative)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Extraction Progress Indicator (Animated when active) -->
+    <section class="progress-wrap" id="progressWrap">
+      <div class="progress-header">
+        <div class="progress-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="spin">
+            <path
+              d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+          </svg>
+          <span id="progressText">Extracting Presets...</span>
+        </div>
+        <div class="progress-details" id="progressDetails">Preset 0 / 50 (0%) • Time left: --:--</div>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBarFill"></div>
+      </div>
+    </section>
+
+    <!-- Summary Metrics -->
+    <section class="metrics-bar">
+      <div class="metric-card">
+        <span class="metric-lbl">Total Presets</span>
+        <span class="metric-val" id="metricTotal">0</span>
+        <span class="metric-sub" id="metricRangeSub">Slots 1 – 50</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-lbl">Extracted Rigs</span>
+        <span class="metric-val" style="color:var(--kemper-green);" id="metricExtracted">0</span>
+        <span class="metric-sub" id="metricExtractedSub">0 empty</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-lbl">Avg Amp Gain</span>
+        <span class="metric-val" style="color:var(--kemper-amber);" id="metricAvgGain">—</span>
+        <span class="metric-sub">Clean to Lead</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-lbl">Active Rig</span>
+        <span class="metric-val" style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+          id="metricActiveRig">—</span>
+        <span class="metric-sub" id="metricActiveSlot">No rig selected</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-lbl">Last Scan Date</span>
+        <span class="metric-val" style="font-size:14px;color:var(--fg-muted);" id="metricScanDate">Never</span>
+        <span class="metric-sub" id="metricScanDuration">—</span>
+      </div>
+    </section>
+
+    <!-- Preset Explorer Toolbar (Search, Filters, View Modes, Export/Import) -->
+    <section class="explorer-toolbar">
+      <div class="filter-group">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="txtSearch" placeholder="Filter by rig, amp, author..." oninput="onFilterChanged()">
+        </div>
+
+        <div class="chip active" onclick="setToneFilter('all', this)">All</div>
+        <div class="chip" onclick="setToneFilter('clean', this)">Clean</div>
+        <div class="chip" onclick="setToneFilter('crunch', this)">Crunch</div>
+        <div class="chip" onclick="setToneFilter('lead', this)">Lead / High Gain</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <!-- Export & Import Actions -->
+        <div style="display:flex;gap:6px;">
+          <button onclick="exportToJson()" title="Save extracted presets to JSON file">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z" />
+            </svg>
+            Export JSON
+          </button>
+          <button onclick="exportToCsv()" title="Export presets to CSV spreadsheet">
+            Export CSV
+          </button>
+          <button onclick="exportToSetlistFormat()" title="Copy presets formatted for Setlist.json">
+            Copy for Setlist.json
+          </button>
+          <button onclick="loadFromWorkspaceSetlistJson()"
+            title="Load presets and effect mappings directly from Setlist.json in this workspace">
+            Load Setlist.json
+          </button>
+          <button onclick="openSetlistPrint()" title="Printable Setlist / Cheat Sheet">
+            Print Sheet
+          </button>
+          <button onclick="document.getElementById('fileImportJson').click()" title="Load previously saved presets">
+            Import
+          </button>
+          <input type="file" id="fileImportJson" accept=".json" style="display:none;" onchange="importFromJson(event)">
+        </div>
+
+        <span style="color:var(--border-hi);">|</span>
+
+        <!-- View Switchers -->
+        <div class="view-toggles">
+          <button id="btnViewSingle" class="btn active" onclick="setViewMode('single')"
+            title="Single Preset & Stomp Effects View">Single Preset</button>
+          <button id="btnViewBank" class="btn" onclick="setViewMode('bank')" title="10-Bank Grouped View">Banks</button>
+          <button id="btnViewGrid" class="btn" onclick="setViewMode('grid')" title="Flat Card Grid">Grid</button>
+          <button id="btnViewTable" class="btn" onclick="setViewMode('table')" title="Data Table">Table</button>
+          <button id="btnViewSetlist" class="btn" onclick="setViewMode('setlist')" title="Gig Cheat Sheet">Cheat
+            Sheet</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Presets View Content Container -->
+    <section class="view-content" id="viewContainer">
+      <!-- Populated via JavaScript -->
+    </section>
+
+    <!-- Live Diagnostics Console (Collapsible) -->
+    <details class="diag-drawer">
+      <summary class="diag-summary">
+        <span>Kemper SysEx & MIDI Diagnostic Monitor</span>
+        <span style="font-size:11px;color:var(--fg-dim);">Click to inspect raw packets</span>
+      </summary>
+      <div class="diag-content">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:12px;color:var(--fg-muted);">Live SysEx activity feed</span>
+          <div style="display:flex;gap:6px;">
+            <button onclick="clearDiagLog()">Clear Log</button>
+            <button onclick="copyDiagLog()">Copy Log</button>
+          </div>
+        </div>
+        <div class="diag-log" id="diagLog">
+          <div class="log-line">
+            <span class="log-time">[00:00:00]</span>
+            <span class="log-sys">SYS</span>
+            <span class="log-text">Kemper Profiler Player Extractor ready. Connect MIDI or use Demo Mode.</span>
+          </div>
+        </div>
+      </div>
+    </details>
+
+  </main>
+
+  <!-- Preset Details Inspector Modal -->
+  <div class="modal-backdrop" id="presetModal" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span style="font-size:11px;font-weight:700;color:var(--kemper-cyan);text-transform:uppercase;"
+            id="modalSlotHeader">Bank 1 • Slot 1</span>
+          <h2 class="modal-title" id="modalPresetName">Rig Name</h2>
+        </div>
+        <button onclick="closePresetModal()" style="padding:4px 8px;font-size:16px;">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Kemper Profiler Player Preset & Settings Extractor
+     * Web MIDI SysEx Single Page Application
+     */
+
+    // ── Kemper SysEx Protocol Constants ──────────────────────────────────────────
+    const KEMPER_MANU_ID = [0x00, 0x20, 0x33]; // Access Music / Kemper ID
+    const PRODUCT_PROFILER = 0x02;             // Product ID for Profiler
+    const DEVICE_ID_OMNI = 0x7F;               // Global / OMNI Device ID
+
+    // Function Codes
+    const FUNC_PARAM_CHANGE = 0x01; // Single parameter change (RX/TX)
+    const FUNC_STRING_CHANGE = 0x03; // String parameter change (RX/TX)
+    const FUNC_PARAM_REQUEST = 0x41; // Request single parameter value (TX)
+    const FUNC_STRING_REQUEST = 0x43; // Request string parameter (TX)
+
+    // Address Pages & Numbers
+    const ADDR = {
+      // String Parameters (Page 0x00)
+      rigName: { page: 0x00, param: 0x01, isString: true, name: 'Rig Name' },
+      rigAuthor: { page: 0x00, param: 0x02, isString: true, name: 'Rig Author' },
+      rigDate: { page: 0x00, param: 0x03, isString: true, name: 'Rig Date' },
+      rigComment: { page: 0x00, param: 0x04, isString: true, name: 'Rig Comment' },
+      ampName: { page: 0x00, param: 0x0A, isString: true, name: 'Amp Model' },
+      ampAuthor: { page: 0x00, param: 0x0B, isString: true, name: 'Amp Author' },
+      cabName: { page: 0x00, param: 0x20, isString: true, name: 'Cabinet Model' },
+      cabAuthor: { page: 0x00, param: 0x21, isString: true, name: 'Cabinet Author' },
+
+      // Continuous Parameters
+      rigVolume: { page: 0x04, param: 0x01, isString: false, name: 'Rig Volume', unit: 'dB', min: -12, max: 12, center: 8192 },
+      ampGain: { page: 0x0A, param: 0x04, isString: false, name: 'Gain', unit: '', min: 0, max: 10, center: 0 },
+      ampVolume: { page: 0x0A, param: 0x0B, isString: false, name: 'Amp Volume', unit: 'dB', min: -12, max: 12, center: 8192 },
+      definition: { page: 0x0A, param: 0x05, isString: false, name: 'Definition', unit: '', min: 0, max: 10, center: 0 },
+      clarity: { page: 0x0A, param: 0x06, isString: false, name: 'Clarity', unit: '', min: 0, max: 10, center: 0 },
+      bass: { page: 0x0B, param: 0x04, isString: false, name: 'Bass', unit: 'dB', min: -5, max: 5, center: 8192 },
+      middle: { page: 0x0B, param: 0x05, isString: false, name: 'Middle', unit: 'dB', min: -5, max: 5, center: 8192 },
+      treble: { page: 0x0B, param: 0x06, isString: false, name: 'Treble', unit: 'dB', min: -5, max: 5, center: 8192 },
+      presence: { page: 0x0B, param: 0x07, isString: false, name: 'Presence', unit: 'dB', min: -5, max: 5, center: 8192 }
+    };
+
+    // ── Standard Kemper Effect Color Categories & Effects ─────────────────────────
+    const KEMPER_FX_CATEGORIES = {
+      // RED: Distortion, Boost, Drive, Fuzz
+      distortion: { color: 'red', hex: '#ef4444', label: 'Distortion' },
+      boost: { color: 'red', hex: '#ef4444', label: 'Booster' },
+      overdrive: { color: 'red', hex: '#ef4444', label: 'Overdrive' },
+      fuzz: { color: 'red', hex: '#ef4444', label: 'Fuzz' },
+
+      // GREEN: Delay, Reverb
+      delay: { color: 'green', hex: '#10b981', label: 'Delay' },
+      reverb: { color: 'green', hex: '#10b981', label: 'Reverb' },
+
+      // BLUE: Chorus, Tremolo, Rotary, MicroPitch
+      chorus: { color: 'blue', hex: '#3b82f6', label: 'Chorus' },
+      tremolo: { color: 'blue', hex: '#3b82f6', label: 'Tremolo' },
+      rotary: { color: 'blue', hex: '#3b82f6', label: 'Rotary' },
+      vibrato: { color: 'blue', hex: '#3b82f6', label: 'Vibrato' },
+      pitch: { color: 'blue', hex: '#3b82f6', label: 'Micro Pitch' },
+
+      // PURPLE: Phaser, Flanger, Univibe
+      phaser: { color: 'purple', hex: '#a855f7', label: 'Phaser' },
+      flanger: { color: 'purple', hex: '#a855f7', label: 'Flanger' },
+      vibe: { color: 'purple', hex: '#a855f7', label: 'Univibe' },
+
+      // AMBER: Compressor, Noise Gate, Wah
+      compressor: { color: 'amber', hex: '#f59e0b', label: 'Compressor' },
+      // TURQUOISE: Compressor
+      compressor: { color: 'turquoise', hex: '#14b8a6', label: 'Compressor' },
+
+      // AMBER: Noise Gate, Wah
+      filter: { color: 'amber', hex: '#f59e0b', label: 'Noise Gate' },
+      wah: { color: 'amber', hex: '#f59e0b', label: 'Wah' },
+
+      // CYAN: Equalizer, Transpose, Double Tracker
+      eq: { color: 'cyan', hex: '#06b6d4', label: 'Equalizer' },
+      spatial: { color: 'cyan', hex: '#06b6d4', label: 'Double Tracker' },
+      empty: { color: 'empty', hex: '#475569', label: 'Empty' }
+    };
+
+    const AVAILABLE_EFFECTS = [
+      // TURQUOISE: Compressor
+      { id: 'dyn_compressor', name: 'Compressor', category: 'compressor', color: 'turquoise' },
+
+      // RED: Distortion / Boost
+      { id: 'bst_pure', name: 'Pure Booster', category: 'boost', color: 'red' },
+      { id: 'bst_lead', name: 'Lead Booster', category: 'boost', color: 'red' },
+      { id: 'bst_treble', name: 'Treble Booster', category: 'boost', color: 'red' },
+      { id: 'drv_greenscream', name: 'Green Scream (Drive)', category: 'distortion', color: 'red' },
+      { id: 'drv_plusds', name: 'Plus DS (Distortion)', category: 'distortion', color: 'red' },
+      { id: 'drv_oneds', name: 'One DS (Distortion)', category: 'distortion', color: 'red' },
+      { id: 'drv_muffin', name: 'Muffin Fuzz', category: 'fuzz', color: 'red' },
+      { id: 'bst_pure', name: 'Pure Boost', category: 'boost', color: 'red' },
+      { id: 'bst_lead', name: 'Lead Booster', category: 'boost', color: 'red' },
+      { id: 'bst_treble', name: 'Treble Booster', category: 'boost', color: 'red' },
+
+      // GREEN: Delay / Reverb
+      { id: 'dly_single', name: 'Single Delay', category: 'delay', color: 'green' },
+      { id: 'dly_tap', name: 'Tap Delay', category: 'delay', color: 'green' },
+      { id: 'dly_analog', name: 'Analog Delay', category: 'delay', color: 'green' },
+      { id: 'dly_dual', name: 'Dual Delay', category: 'delay', color: 'green' },
+      { id: 'rev_easy', name: 'Easy Reverb', category: 'reverb', color: 'green' },
+      { id: 'rev_spring', name: 'Spring Reverb', category: 'reverb', color: 'green' },
+      { id: 'rev_hall', name: 'Hall Reverb', category: 'reverb', color: 'green' },
+      { id: 'rev_plate', name: 'Plate Reverb', category: 'reverb', color: 'green' },
+      { id: 'rev_room', name: 'Room Reverb', category: 'reverb', color: 'green' },
+
+      // BLUE: Chorus / Tremolo / Rotary / Pitch
+      { id: 'mod_tremolo', name: 'Tremolo', category: 'tremolo', color: 'blue' },
+      { id: 'mod_vintagechr', name: 'Vintage Chorus', category: 'chorus', color: 'blue' },
+      { id: 'mod_hyperchr', name: 'Hyper Chorus', category: 'chorus', color: 'blue' },
+      { id: 'mod_airchr', name: 'Air Chorus', category: 'chorus', color: 'blue' },
+      { id: 'mod_tremolo', name: 'Tremolo', category: 'tremolo', color: 'blue' },
+      { id: 'mod_rotary', name: 'Rotary Speaker', category: 'rotary', color: 'blue' },
+      { id: 'mod_vibrato', name: 'Vibrato', category: 'vibrato', color: 'blue' },
+      { id: 'mod_micropitch', name: 'Micro Pitch', category: 'pitch', color: 'blue' },
+
+      // PURPLE: Phaser / Flanger / Univibe
+      { id: 'mod_phaser', name: 'Phaser', category: 'phaser', color: 'purple' },
+      { id: 'mod_phasero', name: 'Phaser O-Type', category: 'phaser', color: 'purple' },
+      { id: 'mod_flanger', name: 'Flanger', category: 'flanger', color: 'purple' },
+      { id: 'mod_univibe', name: 'Univibe', category: 'vibe', color: 'purple' },
+
+      // AMBER: Compressor / Wah / Filter
+      { id: 'dyn_compressor', name: 'Compressor', category: 'compressor', color: 'amber' },
+      // AMBER: Wah / Filter
+      { id: 'wah_wah', name: 'Wah Pedal', category: 'wah', color: 'amber' },
+
+      // CYAN: Equalizer
+      { id: 'eq_graphic', name: 'Graphic EQ', category: 'eq', color: 'cyan' },
+      { id: 'eq_studio', name: 'Studio EQ', category: 'eq', color: 'cyan' },
+
+      // EMPTY
+      { id: 'empty', name: '(Empty / Bypass)', category: 'empty', color: 'empty' }
+    ];
+
+    // Helper to ensure preset has 6 Fixed Pre, 8 Flexible (4 Pre + 4 Post), and 2 Fixed Post effect slots
+    function ensurePresetEffects(p) {
+      const gain = p.gain !== null && p.gain !== undefined ? p.gain : 3.5;
+      const isHighGain = gain >= 6.0;
+      const isCrunch = gain >= 3.0 && gain < 6.0;
+      const isClean = gain < 3.0;
+
+      // 1. Fixed Pre-Effects (6 dedicated front-of-rig processing blocks)
+      if (!p.fixedPre) {
+        p.fixedPre = {
+          noiseGate: {
+            id: 'fx_noisegate', name: 'Noise Gate', slotLabel: 'Gate', category: 'filter', color: 'amber',
+            on: isHighGain || isCrunch, page: 0x09, param: 0x03, cc: null
+          },
+          compressor: {
+            id: 'fx_compressor', name: 'Compressor', slotLabel: 'Comp', category: 'compressor', color: 'turquoise',
+            on: false, page: 0x05, param: 0x10, cc: null
+          },
+          transpose: {
+            id: 'fx_transpose', name: 'Transpose', slotLabel: 'Pitch', category: 'eq', color: 'cyan',
+            on: false, semitones: 0, page: 0x04, param: 0x04, cc: null
+          },
+          wah: {
+            id: 'fx_wah', name: 'Wah-Wah', slotLabel: 'Wah', category: 'wah', color: 'amber',
+            on: false, page: 0x05, param: 0x08, cc: 1
+          },
+          pureBoost: {
+            id: 'fx_pureboost', name: 'Pure Booster', slotLabel: 'Boost', category: 'boost', color: 'red',
+            on: false, page: 0x05, param: 0x16, cc: null
+          },
+          vintageChorus: {
+            id: 'fx_vintagechorus', name: 'Vintage Chorus', slotLabel: 'Chorus', category: 'chorus', color: 'blue',
+            on: false, page: 0x05, param: 0x18, cc: null
+          }
+        };
+      } else if (p.fixedPre.compressor) {
+        p.fixedPre.compressor.color = 'turquoise';
+      }
+
+      // 2. Fixed Post-Effects (2 dedicated end-of-chain processing blocks)
+      if (!p.fixedPost) {
+        p.fixedPost = {
+          airChorus: {
+            id: 'fx_airchorus', name: 'Air Chorus', slotLabel: 'Air Chor', category: 'chorus', color: 'blue',
+            on: false, page: 0x05, param: 0x24, cc: null
+          },
+          doubleTracker: {
+            id: 'fx_doubletracker', name: 'Double Tracker', slotLabel: 'Double', category: 'spatial', color: 'cyan',
+            on: false, page: 0x05, param: 0x28, cc: null
+          }
+        };
+      }
+
+      // 3. Flexible Stomps & Effects (4 Pre: A, B, C, D and 4 Post: X, MOD, DLY, REV)
+      if (!p.effects || !p.effects.a) {
+        p.effects = {
+          a: {
+            slot: 'a', slotLabel: 'Stomp A', cc: 17, page: 0x32,
+            id: (p.num === 1 || isClean) ? 'dyn_compressor' : (isHighGain ? 'bst_lead' : 'drv_greenscream'),
+            name: (p.num === 1 || isClean) ? 'Compressor' : (isHighGain ? 'Lead Booster' : 'Green Scream'),
+            category: (p.num === 1 || isClean) ? 'compressor' : (isHighGain ? 'boost' : 'distortion'),
+            color: (p.num === 1 || isClean) ? 'turquoise' : 'red',
+            on: (p.num === 1 || isClean) ? true : (isHighGain || isCrunch)
+          },
+          b: {
+            slot: 'b', slotLabel: 'Stomp B', cc: 18, page: 0x33,
+            id: (p.num === 1 || isClean) ? 'mod_tremolo' : (isHighGain ? 'drv_plusds' : 'bst_pure'),
+            name: (p.num === 1 || isClean) ? 'Tremolo' : (isHighGain ? 'Plus DS' : 'Pure Booster'),
+            category: (p.num === 1 || isClean) ? 'tremolo' : (isHighGain ? 'distortion' : 'boost'),
+            color: (p.num === 1 || isClean) ? 'blue' : 'red',
+            on: false
+          },
+          c: {
+            slot: 'c', slotLabel: 'Stomp C', cc: 19, page: 0x34,
+            id: (p.num === 1 || isClean) ? 'empty' : (isHighGain ? 'mod_flanger' : 'mod_phasero'),
+            name: (p.num === 1 || isClean) ? '(Empty / Bypass)' : (isHighGain ? 'Flanger' : 'Phaser O-Type'),
+            category: (p.num === 1 || isClean) ? 'empty' : (isHighGain ? 'flanger' : 'phaser'),
+            color: (p.num === 1 || isClean) ? 'empty' : 'purple',
+            on: false
+          },
+          d: {
+            slot: 'd', slotLabel: 'Stomp D', cc: 20, page: 0x35,
+            id: (p.num === 1 || isClean) ? 'empty' : 'eq_graphic',
+            name: (p.num === 1 || isClean) ? '(Empty / Bypass)' : 'Graphic EQ',
+            category: (p.num === 1 || isClean) ? 'empty' : 'eq',
+            color: (p.num === 1 || isClean) ? 'empty' : 'cyan',
+            on: isHighGain
+          },
+          x: {
+            slot: 'x', slotLabel: 'Module X', cc: 22, page: 0x36,
+            id: 'bst_pure',
+            name: 'Pure Booster',
+            category: 'boost',
+            color: 'red',
+            on: false
+          },
+          mod: {
+            slot: 'mod', slotLabel: 'Module MOD', cc: 24, page: 0x37,
+            id: (p.num === 1 || isClean) ? 'mod_phaser' : (isHighGain ? 'mod_micropitch' : 'mod_tremolo'),
+            name: (p.num === 1 || isClean) ? 'Phaser' : (isHighGain ? 'Micro Pitch' : 'Tremolo'),
+            category: (p.num === 1 || isClean) ? 'phaser' : (isHighGain ? 'pitch' : 'tremolo'),
+            color: (p.num === 1 || isClean) ? 'purple' : 'blue',
+            on: false
+          },
+          dly: {
+            slot: 'dly', slotLabel: 'Delay', cc: 27, page: 0x38,
+            id: (p.num === 1 || isClean) ? 'dly_single' : (isHighGain ? 'dly_dual' : 'dly_tap'),
+            name: (p.num === 1 || isClean) ? 'Single Delay' : (isHighGain ? 'Dual Delay' : 'Tap Delay'),
+            category: 'delay',
+            color: 'green',
+            on: isHighGain
+          },
+          rev: {
+            slot: 'rev', slotLabel: 'Reverb', cc: 29, page: 0x39,
+            id: (p.num === 1 || isClean) ? 'rev_easy' : (isHighGain ? 'rev_hall' : 'rev_spring'),
+            name: (p.num === 1 || isClean) ? 'Easy Reverb' : (isHighGain ? 'Hall Reverb' : 'Spring Reverb'),
+            category: 'reverb',
+            color: 'green',
+            on: true
+          }
+        };
+      }
+
+      // Exact preset #1 device configuration requested by user:
+      // Pre: 1=Compressor (Turquoise, ON), 2=Tremolo (Blue, OFF), 3=(Empty), 4=(Empty)
+      // Post: 1=Pure Booster (Red, OFF), 2=Phaser (Purple, OFF), 3=Single Delay (Green, OFF), 4=Easy Reverb (Green, ON)
+      if (p.num === 1) {
+        p.effects = {
+          a: { slot: 'a', slotLabel: 'Stomp A', cc: 17, page: 0x32, id: 'dyn_compressor', name: 'Compressor', category: 'compressor', color: 'turquoise', on: true },
+          b: { slot: 'b', slotLabel: 'Stomp B', cc: 18, page: 0x33, id: 'mod_tremolo', name: 'Tremolo', category: 'tremolo', color: 'blue', on: false },
+          c: { slot: 'c', slotLabel: 'Stomp C', cc: 19, page: 0x34, id: 'empty', name: '(Empty / Bypass)', category: 'empty', color: 'empty', on: false },
+          d: { slot: 'd', slotLabel: 'Stomp D', cc: 20, page: 0x35, id: 'empty', name: '(Empty / Bypass)', category: 'empty', color: 'empty', on: false },
+          x: { slot: 'x', slotLabel: 'Module X', cc: 22, page: 0x36, id: 'bst_pure', name: 'Pure Booster', category: 'boost', color: 'red', on: false },
+          mod: { slot: 'mod', slotLabel: 'Module MOD', cc: 24, page: 0x37, id: 'mod_phaser', name: 'Phaser', category: 'phaser', color: 'purple', on: false },
+          dly: { slot: 'dly', slotLabel: 'Delay', cc: 27, page: 0x38, id: 'dly_single', name: 'Single Delay', category: 'delay', color: 'green', on: false },
+          rev: { slot: 'rev', slotLabel: 'Reverb', cc: 29, page: 0x39, id: 'rev_easy', name: 'Easy Reverb', category: 'reverb', color: 'green', on: true }
+        };
+      }
+
+      // Ensure any Compressor uses turquoise color
+      ['a', 'b', 'c', 'd', 'x', 'mod', 'dly', 'rev'].forEach(k => {
+        if (p.effects && p.effects[k] && (p.effects[k].category === 'compressor' || p.effects[k].name === 'Compressor')) {
+          p.effects[k].color = 'turquoise';
+        }
+      });
+
+      // If Stomp D mistakenly has Noise Gate (which belongs to fixed pre), change to Graphic EQ
+      if (p.effects.d && (p.effects.d.id === 'dyn_gate' || p.effects.d.name === 'Noise Gate')) {
+        p.effects.d = {
+          slot: 'd', slotLabel: 'Stomp D', cc: 20, page: 0x35,
+          id: 'eq_graphic',
+          name: 'Graphic EQ',
+          category: 'eq',
+          color: 'cyan',
+          on: isHighGain
+        };
+      }
+    }
+
+    // ── Application State ────────────────────────────────────────────────────────
+    const state = {
+      mode: 'hardware', // 'hardware' or 'demo'
+      midiAccess: null,
+      inPort: null,
+      outPort: null,
+      midiChannel: 1,
+
+      // Extraction process
+      isExtracting: false,
+      isPaused: false,
+      cancelRequested: false,
+      currentScanIndex: 0,
+      scanRange: { start: 1, end: 50 },
+      scanDepth: 'full',
+      initialPreset: 1,
+
+      // Stored presets array (1-based indexing for ease, slot 0 unused)
+      presets: [],
+      selectedPresetNumber: 1,
+      activePresetNumber: null,
+      lastScanTimestamp: null,
+
+      // UI state
+      viewMode: 'single', // 'single', 'bank', 'grid', 'table', 'setlist'
+      filterQuery: '',
+      toneFilter: 'all',
+
+      // Diagnostics
+      rawLog: []
+    };
+
+    // ── Realistic Demo Presets (Kemper Player 10 Banks x 5 Slots = 50 Rigs) ──────
+    const DEMO_PRESETS = [
+      // Bank 1: Clean & Edge of Breakup
+      {
+        num: 1,
+        name: "TJ - '65 Deluxe Clean",
+        amp: "Fender '65 Deluxe",
+        cab: "1x12 Oxford 12K5",
+        author: "Tone Junkie",
+        gain: 2.1, ampVol: 0.2, rigVol: 0.0, bass: 0.4, mid: -0.2, treb: 0.8, pres: 0.5, def: 7.2, clar: 6.4,
+        effects: {
+          a: { slot: 'a', slotLabel: 'Stomp A', cc: 17, page: 0x32, id: 'dyn_compressor', name: 'Compressor', category: 'compressor', color: 'turquoise', on: true },
+          b: { slot: 'b', slotLabel: 'Stomp B', cc: 18, page: 0x33, id: 'mod_tremolo', name: 'Tremolo', category: 'tremolo', color: 'blue', on: false },
+          c: { slot: 'c', slotLabel: 'Stomp C', cc: 19, page: 0x34, id: 'empty', name: '(Empty / Bypass)', category: 'empty', color: 'empty', on: false },
+          d: { slot: 'd', slotLabel: 'Stomp D', cc: 20, page: 0x35, id: 'empty', name: '(Empty / Bypass)', category: 'empty', color: 'empty', on: false },
+          x: { slot: 'x', slotLabel: 'Module X', cc: 22, page: 0x36, id: 'bst_pure', name: 'Pure Booster', category: 'boost', color: 'red', on: false },
+          mod: { slot: 'mod', slotLabel: 'Module MOD', cc: 24, page: 0x37, id: 'mod_phaser', name: 'Phaser', category: 'phaser', color: 'purple', on: false },
+          dly: { slot: 'dly', slotLabel: 'Delay', cc: 27, page: 0x38, id: 'dly_single', name: 'Single Delay', category: 'delay', color: 'green', on: false },
+          rev: { slot: 'rev', slotLabel: 'Reverb', cc: 29, page: 0x39, id: 'rev_easy', name: 'Easy Reverb', category: 'reverb', color: 'green', on: true }
+        }
+      },
+      { num: 2, name: "TJ - '65 Deluxe Edge", amp: "Fender '65 Deluxe", cab: "1x12 Oxford 12K5", author: "Tone Junkie", gain: 3.8, ampVol: 0.0, rigVol: 0.0, bass: 0.2, mid: 0.1, treb: 0.6, pres: 0.4, def: 7.0, clar: 6.2 },
+      { num: 3, name: "MB - '69 Champ Tweed", amp: "Fender Champ '69", cab: "1x8 Jensen C8R", author: "Michael Britt", gain: 4.5, ampVol: -0.4, rigVol: 0.0, bass: -0.6, mid: 1.2, treb: 0.4, pres: 0.2, def: 6.8, clar: 5.8 },
+      { num: 4, name: "Matchless SC30 Ch1", amp: "Matchless SC30", cab: "2x12 Custom G12", author: "Bert Meulendijk", gain: 3.2, ampVol: 0.5, rigVol: 0.0, bass: 0.0, mid: 0.5, treb: 1.2, pres: 0.8, def: 8.4, clar: 7.5 },
+      { num: 5, name: "Matchless SC30 Boost", amp: "Matchless SC30", cab: "2x12 Custom G12", author: "Bert Meulendijk", gain: 5.4, ampVol: 0.8, rigVol: 0.0, bass: 0.1, mid: 0.8, treb: 1.0, pres: 0.7, def: 8.2, clar: 7.0 },
+
+      // Bank 2: British Classics (Vox & Plexi)
+      { num: 6, name: "AC30 Top Boost '64", amp: "Vox AC30 TopBoost", cab: "2x12 Celestion Blue", author: "Michael Britt", gain: 3.9, ampVol: 0.0, rigVol: 0.0, bass: -0.2, mid: 0.4, treb: 1.4, pres: 1.1, def: 8.0, clar: 7.2 },
+      { num: 7, name: "Plexi 68 SuperLead", amp: "Marshall Plexi 100", cab: "4x12 Greenback 25", author: "Tone Junkie", gain: 5.6, ampVol: 0.4, rigVol: 0.0, bass: 0.6, mid: 1.4, treb: 0.5, pres: 0.6, def: 7.5, clar: 6.8 },
+      { num: 8, name: "Plexi 68 Jumped Ch", amp: "Marshall Plexi 100", cab: "4x12 Greenback 25", author: "Tone Junkie", gain: 6.8, ampVol: 0.6, rigVol: 0.0, bass: 0.8, mid: 1.6, treb: 0.7, pres: 0.8, def: 7.2, clar: 6.5 },
+      { num: 9, name: "JCM800 2203 Crunch", amp: "Marshall JCM800", cab: "4x12 G12T-75", author: "Till Schleicher", gain: 6.2, ampVol: 0.0, rigVol: 0.0, bass: 0.4, mid: 1.0, treb: 0.8, pres: 1.0, def: 7.8, clar: 7.1 },
+      { num: 10, name: "JCM800 2203 Hot Mod", amp: "Marshall JCM800", cab: "4x12 G12T-75", author: "Till Schleicher", gain: 7.8, ampVol: 0.5, rigVol: 0.0, bass: 0.5, mid: 1.2, treb: 0.6, pres: 0.9, def: 7.6, clar: 6.9 },
+
+      // Bank 3: Boutique & D-Style
+      { num: 11, name: "Two Rock Trad Clean", amp: "Two-Rock Classic", cab: "2x12 Two Rock Sig", author: "Mattfig", gain: 2.4, ampVol: 0.2, rigVol: 0.0, bass: 0.6, mid: 0.2, treb: 0.9, pres: 0.7, def: 8.6, clar: 8.0 },
+      { num: 12, name: "Two Rock Lead OD", amp: "Two-Rock Classic", cab: "2x12 Two Rock Sig", author: "Mattfig", gain: 6.0, ampVol: 0.6, rigVol: 0.0, bass: 0.4, mid: 0.8, treb: 0.7, pres: 0.6, def: 8.2, clar: 7.4 },
+      { num: 13, name: "Dumble ODS Clean", amp: "Dumble Overdrive S", cab: "1x12 EVM-12L", author: "The Amp Factory", gain: 2.8, ampVol: 0.1, rigVol: 0.0, bass: 0.5, mid: 0.7, treb: 0.8, pres: 0.5, def: 8.5, clar: 7.8 },
+      { num: 14, name: "Dumble ODS Sing Lead", amp: "Dumble Overdrive S", cab: "1x12 EVM-12L", author: "The Amp Factory", gain: 7.2, ampVol: 1.0, rigVol: 0.0, bass: 0.3, mid: 1.5, treb: 0.4, pres: 0.4, def: 8.0, clar: 7.0 },
+      { num: 15, name: "Trainwreck Express", amp: "Trainwreck Express", cab: "4x12 Greenback G12M", author: "MBritt", gain: 6.5, ampVol: 0.3, rigVol: 0.0, bass: 0.2, mid: 1.1, treb: 1.0, pres: 0.8, def: 7.9, clar: 7.5 },
+
+      // Bank 4: Modern High Gain & Lead
+      { num: 16, name: "Bogner Shiva Clean", amp: "Bogner Shiva 80", cab: "2x12 Bogner Custom", author: "Till Schleicher", gain: 2.6, ampVol: 0.0, rigVol: 0.0, bass: 0.4, mid: 0.0, treb: 0.7, pres: 0.6, def: 8.1, clar: 7.6 },
+      { num: 17, name: "Bogner Ecstasy Blue", amp: "Bogner Ecstasy", cab: "4x12 V30 Slanted", author: "Bert Meulendijk", gain: 5.8, ampVol: 0.4, rigVol: 0.0, bass: 0.5, mid: 0.9, treb: 0.6, pres: 0.5, def: 7.7, clar: 7.2 },
+      { num: 18, name: "Friedman BE100 HBE", amp: "Friedman BE-100", cab: "4x12 Friedman V30", author: "Tone Junkie", gain: 8.4, ampVol: 0.5, rigVol: 0.0, bass: 0.8, mid: 0.6, treb: 0.9, pres: 0.8, def: 7.6, clar: 7.0 },
+      { num: 19, name: "Mesa Dual Recto Red", amp: "Mesa Dual Rectifier", cab: "4x12 Mesa Oversized", author: "Guido Bungenstock", gain: 8.9, ampVol: 0.2, rigVol: 0.0, bass: 1.2, mid: -0.4, treb: 0.8, pres: 1.1, def: 7.0, clar: 6.8 },
+      { num: 20, name: "Soldano SLO100 Lead", amp: "Soldano SLO-100", cab: "4x12 Soldano Eminence", author: "MBritt", gain: 8.6, ampVol: 0.8, rigVol: 0.0, bass: 0.6, mid: 1.2, treb: 0.7, pres: 0.9, def: 8.0, clar: 7.6 },
+
+      // Bank 5: Acoustic & Jazz & Clean Standards
+      { num: 21, name: "Kemper Acoustic Body", amp: "Acoustic Preamp", cab: "Studio Direct", author: "Kemper Official", gain: 1.0, ampVol: 0.0, rigVol: 0.0, bass: 0.0, mid: 0.0, treb: 0.5, pres: 0.4, def: 9.0, clar: 9.0 },
+      { num: 22, name: "Roland JC120 Chorus", amp: "Roland Jazz Chorus", cab: "2x12 Silver Cone", author: "Kemper Official", gain: 1.8, ampVol: 0.0, rigVol: 0.0, bass: 0.2, mid: -0.2, treb: 1.1, pres: 0.9, def: 8.8, clar: 8.5 },
+      { num: 23, name: "Fender Twin Reverb", amp: "Fender '65 Twin", cab: "2x12 Jensen C12K", author: "Michael Britt", gain: 2.2, ampVol: 0.1, rigVol: 0.0, bass: 0.6, mid: 0.0, treb: 1.0, pres: 0.8, def: 8.7, clar: 8.2 },
+      { num: 24, name: "Hiwatt DR103 Gilmour", amp: "Hiwatt Custom 100", cab: "4x12 Fane Crescendo", author: "Gilmourish", gain: 3.5, ampVol: 0.4, rigVol: 0.0, bass: 0.8, mid: 0.4, treb: 0.9, pres: 1.0, def: 8.6, clar: 8.1 },
+      { num: 25, name: "Silvertone 1484 Twin", amp: "Silvertone 1484", cab: "2x12 Jensen C12Q", author: "Tone Junkie", gain: 4.8, ampVol: 0.0, rigVol: 0.0, bass: 0.3, mid: 1.0, treb: 0.5, pres: 0.3, def: 7.1, clar: 6.2 },
+
+      // Bank 6 to 10: Mixed Essentials & Stages
+      { num: 26, name: "Supro Thunderbolt '64", amp: "Supro Thunderbolt", cab: "1x15 Jensen Cones", author: "Tone Junkie", gain: 5.2, ampVol: 0.0, rigVol: 0.0, bass: 0.5, mid: 0.8, treb: 0.4, pres: 0.2, def: 7.2, clar: 6.3 },
+      { num: 27, name: "Magnatone Panoramic", amp: "Magnatone 260", cab: "2x12 Oxford Spec", author: "MBritt", gain: 3.7, ampVol: 0.2, rigVol: 0.0, bass: 0.2, mid: 0.5, treb: 0.7, pres: 0.5, def: 8.0, clar: 7.3 },
+      { num: 28, name: "Morgan AC20 Deluxe", amp: "Morgan AC20", cab: "1x12 Creamback", author: "Tone Junkie", gain: 4.3, ampVol: 0.2, rigVol: 0.0, bass: 0.1, mid: 0.6, treb: 0.9, pres: 0.7, def: 8.2, clar: 7.7 },
+      { num: 29, name: "Dr Z Maz 18 Jr", amp: "Dr Z Maz 18", cab: "1x12 Celestion G12H", author: "MBritt", gain: 5.0, ampVol: 0.3, rigVol: 0.0, bass: 0.3, mid: 0.7, treb: 0.8, pres: 0.6, def: 8.1, clar: 7.4 },
+      { num: 30, name: "Dr Z Carmen Ghia", amp: "Dr Z Carmen Ghia", cab: "1x12 Blue Alnico", author: "Tone Junkie", gain: 5.9, ampVol: 0.4, rigVol: 0.0, bass: 0.4, mid: 1.1, treb: 0.6, pres: 0.5, def: 7.8, clar: 7.1 },
+
+      { num: 31, name: "Peavey 5150 Block Lead", amp: "Peavey 5150", cab: "4x12 Sheffield 1200", author: "Laspy", gain: 8.7, ampVol: 0.0, rigVol: 0.0, bass: 1.0, mid: -0.2, treb: 0.8, pres: 1.0, def: 7.4, clar: 7.0 },
+      { num: 32, name: "EVH 5150 III Blue Ch", amp: "EVH 5150 III 50W", cab: "2x12 EVH Celestion", author: "Till Schleicher", gain: 7.9, ampVol: 0.2, rigVol: 0.0, bass: 0.7, mid: 0.5, treb: 0.7, pres: 0.8, def: 7.8, clar: 7.3 },
+      { num: 33, name: "Diezel VH4 Channel 3", amp: "Diezel VH4", cab: "4x12 Diezel V30", author: "RigExchange", gain: 9.1, ampVol: 0.4, rigVol: 0.0, bass: 0.9, mid: 0.4, treb: 0.8, pres: 0.9, def: 7.9, clar: 7.5 },
+      { num: 34, name: "ENGL Powerball Lead", amp: "ENGL Powerball II", cab: "4x12 ENGL Pro", author: "RigExchange", gain: 9.3, ampVol: 0.3, rigVol: 0.0, bass: 1.1, mid: -0.1, treb: 0.9, pres: 1.2, def: 7.5, clar: 7.2 },
+      { num: 35, name: "Orange Rockerverb 50", amp: "Orange Rockerverb", cab: "2x12 Orange PPC", author: "Michael Britt", gain: 6.7, ampVol: 0.1, rigVol: 0.0, bass: 0.7, mid: 1.0, treb: 0.4, pres: 0.4, def: 7.4, clar: 6.8 },
+
+      { num: 36, name: "Gibson GA-40 Les Paul", amp: "Gibson GA-40 '59", cab: "1x12 Jensen P12Q", author: "Tone Junkie", gain: 4.6, ampVol: 0.0, rigVol: 0.0, bass: 0.2, mid: 0.9, treb: 0.5, pres: 0.3, def: 7.3, clar: 6.5 },
+      { num: 37, name: "Selmer Treble & Bass", amp: "Selmer Treble&Bass", cab: "2x12 Goodman 12", author: "MBritt", gain: 5.1, ampVol: 0.1, rigVol: 0.0, bass: 0.3, mid: 0.8, treb: 0.7, pres: 0.6, def: 7.7, clar: 7.0 },
+      { num: 38, name: "Bad Cat Black Cat 30", amp: "Bad Cat Black Cat", cab: "2x12 Bad Cat Cust", author: "Bert Meulendijk", gain: 5.5, ampVol: 0.4, rigVol: 0.0, bass: 0.1, mid: 0.7, treb: 1.1, pres: 0.8, def: 8.3, clar: 7.8 },
+      { num: 39, name: "Carr Rambler 1x12", amp: "Carr Rambler", cab: "1x12 Elsinore", author: "Tone Junkie", gain: 3.1, ampVol: 0.2, rigVol: 0.0, bass: 0.4, mid: 0.3, treb: 0.8, pres: 0.6, def: 8.5, clar: 8.0 },
+      { num: 40, name: "Swart AST Atomic Space", amp: "Swart Space Tone", cab: "1x12 Mojotone BV", author: "MBritt", gain: 4.9, ampVol: 0.0, rigVol: 0.0, bass: 0.3, mid: 1.1, treb: 0.5, pres: 0.4, def: 7.6, clar: 6.9 },
+
+      { num: 41, name: "Revv Generator 120 Red", amp: "Revv Generator", cab: "4x12 Revv V30", author: "Shawn Tubbs", gain: 8.8, ampVol: 0.5, rigVol: 0.0, bass: 0.8, mid: 0.5, treb: 0.8, pres: 0.9, def: 8.0, clar: 7.6 },
+      { num: 42, name: "Revv Generator Purple", amp: "Revv Generator", cab: "4x12 Revv V30", author: "Shawn Tubbs", gain: 7.5, ampVol: 0.4, rigVol: 0.0, bass: 0.6, mid: 0.7, treb: 0.7, pres: 0.8, def: 8.2, clar: 7.8 },
+      { num: 43, name: "VHT Pitbull UL100", amp: "VHT Pitbull Ultra", cab: "4x12 VHT P50E", author: "Laspy", gain: 8.5, ampVol: 0.2, rigVol: 0.0, bass: 0.7, mid: 0.6, treb: 0.9, pres: 1.0, def: 8.1, clar: 7.7 },
+      { num: 44, name: "Mesa LoneStar Clean", amp: "Mesa Lone Star", cab: "2x12 Mesa C90", author: "MBritt", gain: 2.7, ampVol: 0.0, rigVol: 0.0, bass: 0.5, mid: 0.2, treb: 0.7, pres: 0.6, def: 8.4, clar: 7.9 },
+      { num: 45, name: "Mesa Mark V Lead", amp: "Mesa Mark V IIC+", cab: "1x12 Mesa C90", author: "Guido Bungenstock", gain: 8.2, ampVol: 0.8, rigVol: 0.0, bass: 0.3, mid: 1.4, treb: 0.6, pres: 0.7, def: 8.0, clar: 7.4 },
+
+      { num: 46, name: "Marshall 1959HW Plexi", amp: "Marshall 1959HW", cab: "4x12 Celestion H30", author: "Michael Britt", gain: 5.7, ampVol: 0.3, rigVol: 0.0, bass: 0.5, mid: 1.3, treb: 0.7, pres: 0.8, def: 7.7, clar: 7.0 },
+      { num: 47, name: "Marshall Silver Jubilee", amp: "Marshall 2555 Jubilee", cab: "4x12 V30 Marshall", author: "Till Schleicher", gain: 7.1, ampVol: 0.4, rigVol: 0.0, bass: 0.6, mid: 0.9, treb: 0.8, pres: 0.7, def: 7.9, clar: 7.3 },
+      { num: 48, name: "Matchless Chieftain", amp: "Matchless Chieftain", cab: "2x12 Celestion Sig", author: "Tone Junkie", gain: 4.7, ampVol: 0.2, rigVol: 0.0, bass: 0.2, mid: 0.8, treb: 0.9, pres: 0.7, def: 8.1, clar: 7.5 },
+      { num: 49, name: "Fender Bassman '59", amp: "Fender 5F6-A Bassman", cab: "4x10 Jensen P10R", author: "Michael Britt", gain: 4.4, ampVol: 0.0, rigVol: 0.0, bass: 0.9, mid: 0.6, treb: 0.6, pres: 0.5, def: 7.6, clar: 6.8 },
+      { num: 50, name: "Bogner Goldfinger 45", amp: "Bogner Goldfinger", cab: "2x12 Celestion G12M", author: "Bert Meulendijk", gain: 6.1, ampVol: 0.3, rigVol: 0.0, bass: 0.4, mid: 0.9, treb: 0.8, pres: 0.7, def: 8.0, clar: 7.4 }
+    ];
+
+    // ── DOM Element Cache ────────────────────────────────────────────────────────
+    const $ = id => document.getElementById(id);
+
+    // ── Initialization ───────────────────────────────────────────────────────────
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedPresets();
+      renderPresetsView();
+      initMidiIfPossible();
+    });
+
+    function loadSavedPresets() {
+      try {
+        const saved = localStorage.getItem('kemper_player_presets');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.presets) && parsed.presets.length > 0) {
+            state.presets = parsed.presets;
+            state.lastScanTimestamp = parsed.timestamp || null;
+            state.presets.forEach(p => { if (p) ensurePresetEffects(p); });
+            savePresets();
+            updateMetrics();
+            addDiag('SYS', `Loaded ${state.presets.length} cached presets from previous session.`);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to load cached presets:', err);
+      }
+
+      // Pre-load demo presets with Kemper effects on first run
+      DEMO_PRESETS.forEach(p => {
+        ensurePresetEffects(p);
+        state.presets[p.num] = p;
+      });
+      state.selectedPresetNumber = 1;
+      updateMetrics();
+      addDiag('SYS', 'Initialized Kemper Player presets with standard color-coded effect stomps.');
+    }
+
+    function savePresets() {
+      try {
+        const data = {
+          version: '1.0',
+          timestamp: new Date().toISOString(),
+          device: 'Kemper Profiler Player',
+          presets: state.presets
+        };
+        localStorage.setItem('kemper_player_presets', JSON.stringify(data));
+      } catch (err) {
+        console.warn('Could not save to localStorage:', err);
+      }
+    }
+
+    // ── Web MIDI API Connection ──────────────────────────────────────────────────
+    async function initMidiIfPossible() {
+      if (!navigator.requestMIDIAccess) {
+        $('connStatusText').textContent = 'Web MIDI unsupported';
+        $('topLed').className = 'kemper-logo-led error';
+        return;
+      }
+      // Try silent connect if previously granted
+      try {
+        state.midiAccess = await navigator.requestMIDIAccess({ sysex: true });
+        state.midiAccess.onstatechange = populateMidiPorts;
+        populateMidiPorts();
+      } catch (e) {
+        // Requires explicit user gesture
+        $('connStatusText').textContent = 'MIDI Ready to Connect';
+      }
+    }
+
+    async function toggleMidiConnection() {
+      if (state.mode === 'demo') {
+        setMode('hardware');
+      }
+
+      if (!navigator.requestMIDIAccess) {
+        alert('Web MIDI is not supported in this browser. Please use Google Chrome, Microsoft Edge, or Opera on desktop.');
+        return;
+      }
+
+      try {
+        $('connStatusText').textContent = 'Requesting SysEx...';
+        state.midiAccess = await navigator.requestMIDIAccess({ sysex: true });
+        state.midiAccess.onstatechange = populateMidiPorts;
+        populateMidiPorts();
+        $('btnMidiConnect').textContent = 'MIDI Connected';
+        $('btnMidiConnect').classList.remove('btn-primary');
+        addDiag('SYS', 'Web MIDI Sysex access granted successfully.');
+      } catch (err) {
+        $('connStatusText').textContent = 'Access Denied';
+        $('topLed').className = 'kemper-logo-led error';
+        addDiag('SYS', `MIDI Access Error: ${err.message}. Ensure page is served via http://localhost or HTTPS.`);
+        alert(`MIDI Access Denied:\n${err.message}\n\nTip: Web MIDI requires http://localhost (via http-server) or HTTPS.`);
+      }
+    }
+
+    function populateMidiPorts() {
+      if (!state.midiAccess) return;
+
+      const inSel = $('selMidiIn');
+      const outSel = $('selMidiOut');
+      const prevIn = inSel.value;
+      const prevOut = outSel.value;
+
+      inSel.innerHTML = '<option value="">(Select MIDI Input)</option>';
+      outSel.innerHTML = '<option value="">(Select MIDI Output)</option>';
+
+      const inputs = Array.from(state.midiAccess.inputs.values());
+      const outputs = Array.from(state.midiAccess.outputs.values());
+
+      let kemperInFound = null;
+      let kemperOutFound = null;
+
+      inputs.forEach(p => {
+        const isKemper = /kemper|profiler/i.test(p.name);
+        if (isKemper && !kemperInFound) kemperInFound = p.id;
+        inSel.add(new Option(p.name + (isKemper ? ' ★' : ''), p.id));
+      });
+
+      outputs.forEach(p => {
+        const isKemper = /kemper|profiler/i.test(p.name);
+        if (isKemper && !kemperOutFound) kemperOutFound = p.id;
+        outSel.add(new Option(p.name + (isKemper ? ' ★' : ''), p.id));
+      });
+
+      // Pick previous or best guess
+      if (prevIn && inputs.some(p => p.id === prevIn)) inSel.value = prevIn;
+      else if (kemperInFound) inSel.value = kemperInFound;
+
+      if (prevOut && outputs.some(p => p.id === prevOut)) outSel.value = prevOut;
+      else if (kemperOutFound) outSel.value = kemperOutFound;
+
+      bindPorts();
+    }
+
+    function bindPorts() {
+      if (!state.midiAccess) return;
+
+      if (state.inPort) state.inPort.onmidimessage = null;
+
+      state.inPort = state.midiAccess.inputs.get($('selMidiIn').value) || null;
+      state.outPort = state.midiAccess.outputs.get($('selMidiOut').value) || null;
+
+      if (state.inPort) {
+        state.inPort.onmidimessage = onIncomingMidiMessage;
+      }
+
+      const isConnected = !!(state.inPort && state.outPort);
+      if (isConnected) {
+        $('connStatusText').textContent = 'Online → ' + (state.outPort.name || 'Profiler');
+        $('topLed').className = 'kemper-logo-led online';
+        addDiag('SYS', `Ports bound. In: ${state.inPort.name} | Out: ${state.outPort.name}`);
+      } else {
+        $('connStatusText').textContent = state.mode === 'demo' ? 'Demo Mode' : 'Select Ports';
+        $('topLed').className = state.mode === 'demo' ? 'kemper-logo-led demo' : 'kemper-logo-led';
+      }
+    }
+
+    function onPortChanged() {
+      bindPorts();
+    }
+
+    // ── Hardware vs Demo Mode ────────────────────────────────────────────────────
+    function setMode(mode) {
+      state.mode = mode;
+      $('btnModeHardware').classList.toggle('active', mode === 'hardware');
+      $('btnModeDemo').classList.toggle('active', mode === 'demo');
+
+      if (mode === 'demo') {
+        $('connStatusText').textContent = 'Demo Mode (Simulated Player)';
+        $('topLed').className = 'kemper-logo-led demo';
+        addDiag('SYS', 'Switched to Demo Mode with simulated Kemper Player rigs.');
+      } else {
+        bindPorts();
+        addDiag('SYS', 'Switched to Hardware MIDI mode.');
+      }
+    }
+
+    // ── Visual Activity Indicators (LEDs) ────────────────────────────────────────
+    let txTimer = null;
+    let rxTimer = null;
+
+    function flashTxLed() {
+      $('ledTx').classList.add('tx-on');
+      clearTimeout(txTimer);
+      txTimer = setTimeout(() => $('ledTx').classList.remove('tx-on'), 80);
+    }
+
+    function flashRxLed() {
+      $('ledRx').classList.add('rx-on');
+      clearTimeout(rxTimer);
+      rxTimer = setTimeout(() => $('ledRx').classList.remove('rx-on'), 80);
+    }
+
+    // ── MIDI SysEx Messaging Engine ──────────────────────────────────────────────
+    function sendRawMidi(bytes, description = '') {
+      flashTxLed();
+      const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+      addDiag('TX', `${description ? description + ' → ' : ''}${hex}`);
+
+      if (state.mode === 'hardware' && state.outPort) {
+        state.outPort.send(bytes);
+      }
+    }
+
+    function sendProgramChange(presetNum) {
+      // Preset 1 is PC 0 (0-indexed)
+      const channel = parseInt($('selMidiChannel').value, 10) || 1;
+      const pcNum = (presetNum - 1) & 0x7F;
+      const msg = [0xC0 | (channel - 1), pcNum];
+      sendRawMidi(msg, `Program Change #${presetNum} (PC ${pcNum})`);
+    }
+
+    function sendMidiCC(cc, val) {
+      const channel = parseInt($('selMidiChannel').value, 10) || 1;
+      const msg = [0xB0 | (channel - 1), cc & 0x7F, val & 0x7F];
+      sendRawMidi(msg, `MIDI CC #${cc} = ${val}`);
+    }
+
+    function sendParamChange(page, param, val) {
+      const msb = (val >> 7) & 0x7F;
+      const lsb = val & 0x7F;
+      const msg = [0xF0, ...KEMPER_MANU_ID, PRODUCT_PROFILER, DEVICE_ID_OMNI, FUNC_PARAM_CHANGE, 0x00, page, param, msb, lsb, 0xF7];
+      sendRawMidi(msg, `SysEx Param Change [Page 0x${page.toString(16).toUpperCase()} Param 0x${param.toString(16).toUpperCase()}] = ${val}`);
+    }
+
+    function sendNRPN(page, param, val) {
+      const channel = parseInt($('selMidiChannel').value, 10) || 1;
+      const status = 0xB0 | (channel - 1);
+      const valMsb = (val >> 7) & 0x7F;
+      const valLsb = val & 0x7F;
+      // CC 99 = NRPN MSB (Page), CC 98 = NRPN LSB (Param), CC 6 = Data Entry MSB, CC 38 = Data Entry LSB
+      const msg = [
+        status, 99, page & 0x7F,
+        status, 98, param & 0x7F,
+        status, 6, valMsb,
+        status, 38, valLsb
+      ];
+      sendRawMidi(msg, `NRPN [Page 0x${page.toString(16).toUpperCase()} Param 0x${param.toString(16).toUpperCase()}] = ${val}`);
+    }
+
+    function sendStringRequest(page, param, label = '') {
+      // F0 00 20 33 02 7F 43 00 [Page] [Param] F7
+      const msg = [0xF0, ...KEMPER_MANU_ID, PRODUCT_PROFILER, DEVICE_ID_OMNI, FUNC_STRING_REQUEST, 0x00, page, param, 0xF7];
+      sendRawMidi(msg, `Req String ${label} [Page ${page.toString(16)} Param ${param.toString(16)}]`);
+    }
+
+    function sendParamRequest(page, param, label = '') {
+      // F0 00 20 33 02 7F 41 00 [Page] [Param] F7
+      const msg = [0xF0, ...KEMPER_MANU_ID, PRODUCT_PROFILER, DEVICE_ID_OMNI, FUNC_PARAM_REQUEST, 0x00, page, param, 0xF7];
+      sendRawMidi(msg, `Req Param ${label} [Page ${page.toString(16)} Param ${param.toString(16)}]`);
+    }
+
+    // ── Incoming MIDI Processing ─────────────────────────────────────────────────
+    // Track pending queries for extraction promises
+    let pendingExtractionResolver = null;
+
+    function onIncomingMidiMessage(evt) {
+      flashRxLed();
+      const data = Array.from(evt.data);
+
+      // Check Program Change from Kemper (e.g. manual footswitch hit on Player)
+      if (data.length === 2 && (data[0] & 0xF0) === 0xC0) {
+        const pc = data[1];
+        const preset = pc + 1;
+        state.activePresetNumber = preset;
+        $('metricActiveSlot').textContent = `Slot #${preset} (PC ${pc})`;
+        highlightActivePresetCard(preset);
+        addDiag('RX', `Kemper Program Change received: Preset #${preset}`);
+        return;
+      }
+
+      // Check SysEx
+      if (data[0] !== 0xF0 || data[data.length - 1] !== 0xF7) return;
+
+      // Verify Kemper Header: F0 00 20 33
+      if (data[1] !== KEMPER_MANU_ID[0] || data[2] !== KEMPER_MANU_ID[1] || data[3] !== KEMPER_MANU_ID[2]) {
+        return;
+      }
+
+      const hex = data.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+
+      // Parse string reply (Func 0x03)
+      const strReply = parseKemperStringReply(data);
+      if (strReply) {
+        addDiag('RX', `String Reply [P:${strReply.page} N:${strReply.param}]: "${strReply.text}"`);
+        if (pendingExtractionResolver) {
+          pendingExtractionResolver.onStringReceived(strReply);
+        }
+        return;
+      }
+
+      // Parse parameter change (Func 0x01)
+      const paramReply = parseKemperParamReply(data);
+      if (paramReply) {
+        addDiag('RX', `Param Reply [P:${paramReply.page} N:${paramReply.param}]: Raw ${paramReply.rawVal}`);
+        if (pendingExtractionResolver) {
+          pendingExtractionResolver.onParamReceived(paramReply);
+        }
+        return;
+      }
+
+      addDiag('RX', `Kemper SysEx: ${hex}`);
+    }
+
+    function parseKemperStringReply(data) {
+      // Expected structure:
+      // F0 00 20 33 [02/00] [DevID] 03 00 [Page] [Param] [ASCII...] 00 F7
+      let funcIdx = -1;
+      for (let i = 4; i <= 7; i++) {
+        if (data[i] === FUNC_STRING_CHANGE) { funcIdx = i; break; }
+      }
+      if (funcIdx === -1 || data.length < funcIdx + 5) return null;
+
+      const page = data[funcIdx + 2];
+      const param = data[funcIdx + 3];
+      const strBytes = [];
+
+      for (let i = funcIdx + 4; i < data.length; i++) {
+        if (data[i] === 0x00 || data[i] === 0xF7) break;
+        if (data[i] >= 0x20 && data[i] <= 0x7E) strBytes.push(data[i]);
+      }
+
+      return {
+        page,
+        param,
+        text: String.fromCharCode(...strBytes).trim()
+      };
+    }
+
+    function parseKemperParamReply(data) {
+      // Expected structure:
+      // F0 00 20 33 02 [DevID] 01 00 [Page] [Param] [MSB] [LSB] F7
+      let funcIdx = -1;
+      for (let i = 4; i <= 7; i++) {
+        if (data[i] === FUNC_PARAM_CHANGE) { funcIdx = i; break; }
+      }
+      if (funcIdx === -1 || data.length < funcIdx + 5) return null;
+
+      const page = data[funcIdx + 2];
+      const param = data[funcIdx + 3];
+      const rawVal = (data[funcIdx + 4] << 7) | data[funcIdx + 5];
+
+      return {
+        page,
+        param,
+        rawVal
+      };
+    }
+
+    // ── Extraction Sequencer ─────────────────────────────────────────────────────
+    async function startExtraction() {
+      if (state.isExtracting) return;
+
+      if (state.mode === 'hardware' && (!state.inPort || !state.outPort)) {
+        alert('Please connect your Kemper Profiler Player MIDI ports first (or switch to Demo Mode to test).');
+        return;
+      }
+
+      // Determine Range
+      const rangeVal = $('selPresetRange').value;
+      let startPreset = 1;
+      let endPreset = 50;
+
+      if (rangeVal === 'custom') {
+        startPreset = parseInt($('numRangeStart').value, 10) || 1;
+        endPreset = parseInt($('numRangeEnd').value, 10) || 50;
+      } else {
+        endPreset = parseInt(rangeVal, 10) || 50;
+      }
+
+      state.scanRange = { start: startPreset, end: endPreset };
+      state.scanDepth = $('selExtractionDepth').value;
+      state.isExtracting = true;
+      state.isPaused = false;
+      state.cancelRequested = false;
+
+      // Show UI controls
+      $('btnStartScan').style.display = 'none';
+      $('btnPauseScan').style.display = 'inline-flex';
+      $('btnCancelScan').style.display = 'inline-flex';
+      $('progressWrap').classList.add('active');
+
+      const startTime = Date.now();
+      const totalToScan = endPreset - startPreset + 1;
+      let scannedCount = 0;
+
+      addDiag('SYS', `=== Starting Preset Extraction (Presets ${startPreset} to ${endPreset}, Depth: ${state.scanDepth}) ===`);
+
+      try {
+        for (let presetNum = startPreset; presetNum <= endPreset; presetNum++) {
+          if (state.cancelRequested) {
+            addDiag('SYS', 'Extraction cancelled by user.');
+            break;
+          }
+
+          // Handle pause
+          while (state.isPaused && !state.cancelRequested) {
+            await sleep(100);
+          }
+
+          state.currentScanIndex = presetNum;
+          scannedCount++;
+
+          // Update progress bar
+          const pct = Math.round((scannedCount / totalToScan) * 100);
+          $('progressBarFill').style.width = pct + '%';
+
+          const elapsedSec = (Date.now() - startTime) / 1000;
+          const rate = scannedCount / elapsedSec;
+          const remainingSec = Math.max(0, Math.round((totalToScan - scannedCount) / (rate || 1)));
+          const minRem = Math.floor(remainingSec / 60);
+          const secRem = String(remainingSec % 60).padStart(2, '0');
+
+          const bank = Math.ceil(presetNum / 5);
+          const slot = ((presetNum - 1) % 5) + 1;
+          $('progressText').textContent = `Extracting Preset #${presetNum} (Bank ${bank} • Slot ${slot})...`;
+          $('progressDetails').textContent = `${scannedCount} / ${totalToScan} (${pct}%) • ETA: ${minRem}:${secRem}`;
+
+          // Extract this preset!
+          const presetData = await extractSinglePreset(presetNum, state.scanDepth);
+
+          // Update our array and live view
+          state.presets[presetNum] = presetData;
+          updateMetrics();
+          renderPresetsView();
+        }
+      } catch (err) {
+        addDiag('SYS', `Extraction aborted due to error: ${err.message}`);
+        alert('Extraction stopped: ' + err.message);
+      } finally {
+        state.isExtracting = false;
+        state.lastScanTimestamp = new Date().toISOString();
+        savePresets();
+
+        // Restore initial preset if requested
+        if ($('chkRestoreInitial').checked && state.mode === 'hardware' && state.outPort) {
+          addDiag('SYS', `Restoring initial preset #${state.scanRange.start}...`);
+          sendProgramChange(state.scanRange.start);
+        }
+
+        // Reset buttons
+        $('btnStartScan').style.display = 'inline-flex';
+        $('btnPauseScan').style.display = 'none';
+        $('btnCancelScan').style.display = 'none';
+        setTimeout(() => $('progressWrap').classList.remove('active'), 2000);
+
+        const totalDuration = ((Date.now() - startTime) / 1000).toFixed(1);
+        addDiag('SYS', `=== Extraction finished in ${totalDuration}s ===`);
+        $('metricScanDuration').textContent = `${totalDuration}s total`;
+      }
+    }
+
+    async function extractSinglePreset(presetNum, depth) {
+      if (state.mode === 'demo') {
+        // Simulated realistic response
+        await sleep(parseInt($('selDelayMs').value, 10));
+        const demo = DEMO_PRESETS.find(p => p.num === presetNum);
+        if (demo) {
+          return {
+            num: presetNum,
+            bank: Math.ceil(presetNum / 5),
+            slot: ((presetNum - 1) % 5) + 1,
+            name: demo.name,
+            amp: demo.amp,
+            cab: demo.cab,
+            author: demo.author,
+            date: '2025-08-12',
+            comment: 'Extracted from Kemper Profiler Player',
+            gain: demo.gain,
+            ampVol: demo.ampVol,
+            rigVol: demo.rigVol,
+            bass: demo.bass,
+            mid: demo.mid,
+            treb: demo.treb,
+            pres: demo.pres,
+            def: demo.def,
+            clar: demo.clar
+          };
+        } else {
+          return {
+            num: presetNum,
+            bank: Math.ceil(presetNum / 5),
+            slot: ((presetNum - 1) % 5) + 1,
+            name: `Rig #${presetNum}`,
+            amp: "Kemper Clean",
+            cab: "1x12 Direct",
+            author: "Kemper Amps",
+            gain: 3.5,
+            ampVol: 0.0,
+            rigVol: 0.0,
+            bass: 0.0,
+            mid: 0.0,
+            treb: 0.0,
+            pres: 0.0,
+            def: 7.0,
+            clar: 7.0
+          };
+        }
+      }
+
+      // Real Hardware MIDI Extraction
+      const delayMs = parseInt($('selDelayMs').value, 10) || 180;
+
+      // 1. Send Program Change to load the preset
+      sendProgramChange(presetNum);
+      await sleep(delayMs);
+
+      // 2. Setup Collector
+      const collected = {
+        num: presetNum,
+        bank: Math.ceil(presetNum / 5),
+        slot: ((presetNum - 1) % 5) + 1,
+        name: null,
+        author: null,
+        amp: null,
+        cab: null,
+        date: null,
+        comment: null,
+        gain: null,
+        ampVol: null,
+        rigVol: null,
+        bass: null,
+        mid: null,
+        treb: null,
+        pres: null,
+        def: null,
+        clar: null
+      };
+
+      // Promise-based collector
+      await new Promise(resolve => {
+        let timeoutTimer = null;
+
+        const onFinish = () => {
+          clearTimeout(timeoutTimer);
+          pendingExtractionResolver = null;
+          resolve();
+        };
+
+        pendingExtractionResolver = {
+          onStringReceived: (reply) => {
+            if (reply.page === 0x00) {
+              if (reply.param === ADDR.rigName.param) collected.name = reply.text;
+              else if (reply.param === ADDR.rigAuthor.param) collected.author = reply.text;
+              else if (reply.param === ADDR.ampName.param) collected.amp = reply.text;
+              else if (reply.param === ADDR.cabName.param) collected.cab = reply.text;
+              else if (reply.param === ADDR.rigDate.param) collected.date = reply.text;
+              else if (reply.param === ADDR.rigComment.param) collected.comment = reply.text;
+            }
+          },
+          onParamReceived: (reply) => {
+            const p = reply.param;
+            const page = reply.page;
+            const raw = reply.rawVal;
+
+            if (page === 0x0A && p === ADDR.ampGain.param) {
+              collected.gain = +(raw / 16383 * 10).toFixed(1);
+            } else if (page === 0x0A && p === ADDR.ampVolume.param) {
+              collected.ampVol = +(((raw - 8192) / 8192) * 12).toFixed(1);
+            } else if (page === 0x04 && p === ADDR.rigVolume.param) {
+              collected.rigVol = +(((raw - 8192) / 8192) * 12).toFixed(1);
+            } else if (page === 0x0B && p === ADDR.bass.param) {
+              collected.bass = +(((raw - 8192) / 8192) * 5).toFixed(1);
+            } else if (page === 0x0B && p === ADDR.middle.param) {
+              collected.mid = +(((raw - 8192) / 8192) * 5).toFixed(1);
+            } else if (page === 0x0B && p === ADDR.treble.param) {
+              collected.treb = +(((raw - 8192) / 8192) * 5).toFixed(1);
+            } else if (page === 0x0B && p === ADDR.presence.param) {
+              collected.pres = +(((raw - 8192) / 8192) * 5).toFixed(1);
+            } else if (page === 0x0A && p === ADDR.definition.param) {
+              collected.def = +(raw / 16383 * 10).toFixed(1);
+            } else if (page === 0x0A && p === ADDR.clarity.param) {
+              collected.clar = +(raw / 16383 * 10).toFixed(1);
+            }
+          }
+        };
+
+        // Staggered requests to not overwhelm MIDI buffer
+        sendStringRequest(ADDR.rigName.page, ADDR.rigName.param, 'Rig Name');
+        setTimeout(() => sendStringRequest(ADDR.ampName.page, ADDR.ampName.param, 'Amp'), 25);
+        setTimeout(() => sendStringRequest(ADDR.cabName.page, ADDR.cabName.param, 'Cab'), 50);
+        setTimeout(() => sendStringRequest(ADDR.rigAuthor.page, ADDR.rigAuthor.param, 'Author'), 75);
+
+        if (depth === 'full') {
+          setTimeout(() => sendParamRequest(ADDR.ampGain.page, ADDR.ampGain.param, 'Gain'), 100);
+          setTimeout(() => sendParamRequest(ADDR.ampVolume.page, ADDR.ampVolume.param, 'Amp Vol'), 125);
+          setTimeout(() => sendParamRequest(ADDR.rigVolume.page, ADDR.rigVolume.param, 'Rig Vol'), 150);
+          setTimeout(() => sendParamRequest(ADDR.bass.page, ADDR.bass.param, 'Bass'), 175);
+          setTimeout(() => sendParamRequest(ADDR.middle.page, ADDR.middle.param, 'Mid'), 200);
+          setTimeout(() => sendParamRequest(ADDR.treble.page, ADDR.treble.param, 'Treb'), 225);
+          setTimeout(() => sendParamRequest(ADDR.presence.page, ADDR.presence.param, 'Pres'), 250);
+          timeoutTimer = setTimeout(onFinish, 380);
+        } else {
+          timeoutTimer = setTimeout(onFinish, 200);
+        }
+      });
+
+      // Provide fallback name if hardware sent empty
+      if (!collected.name) {
+        collected.name = `Preset #${presetNum}`;
+        collected.isEmpty = true;
+      }
+
+      return collected;
+    }
+
+    function togglePauseExtraction() {
+      state.isPaused = !state.isPaused;
+      $('btnPauseScan').textContent = state.isPaused ? 'Resume' : 'Pause';
+      addDiag('SYS', state.isPaused ? 'Extraction paused.' : 'Extraction resumed.');
+    }
+
+    function cancelExtraction() {
+      state.cancelRequested = true;
+      addDiag('SYS', 'Cancelling extraction...');
+    }
+
+    // ── UI View Renderers ────────────────────────────────────────────────────────
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      ['Single', 'Bank', 'Grid', 'Table', 'Setlist'].forEach(m => {
+        const btn = $(`btnView${m}`);
+        if (btn) btn.classList.toggle('active', mode === m.toLowerCase());
+      });
+      renderPresetsView();
+    }
+
+    function openSinglePresetView(num) {
+      state.selectedPresetNumber = num;
+      setViewMode('single');
+    }
+
+    function selectPresetByNum(num) {
+      state.selectedPresetNumber = num;
+      renderPresetsView();
+    }
+
+    function selectPreviousPreset() {
+      const list = state.presets.filter(p => p !== undefined && p !== null);
+      if (list.length === 0) return;
+      const current = state.selectedPresetNumber || 1;
+      const idx = list.findIndex(p => p.num === current);
+      const prevIdx = idx > 0 ? idx - 1 : list.length - 1;
+      selectPresetByNum(list[prevIdx].num);
+    }
+
+    function selectNextPreset() {
+      const list = state.presets.filter(p => p !== undefined && p !== null);
+      if (list.length === 0) return;
+      const current = state.selectedPresetNumber || 1;
+      const idx = list.findIndex(p => p.num === current);
+      const nextIdx = idx >= 0 && idx < list.length - 1 ? idx + 1 : 0;
+      selectPresetByNum(list[nextIdx].num);
+    }
+
+    function toggleEffect(presetNum, slotKey) {
+      const p = state.presets[presetNum];
+      if (!p) return;
+      ensurePresetEffects(p);
+      const fx = p.effects[slotKey];
+      if (!fx) return;
+
+      fx.on = !fx.on;
+      const ccVal = fx.on ? 127 : 0;
+      sendMidiCC(fx.cc, ccVal);
+      sendParamChange(fx.page, 0x02, fx.on ? 1 : 0);
+
+      savePresets();
+      renderPresetsView();
+      addDiag('TX', `${fx.slotLabel} (${fx.name}) switched ${fx.on ? 'ON' : 'OFF'} [CC #${fx.cc} = ${ccVal}]`);
+    }
+
+    function toggleFixedPreEffect(presetNum, fxKey) {
+      const p = state.presets[presetNum];
+      if (!p) return;
+      ensurePresetEffects(p);
+      const fx = p.fixedPre[fxKey];
+      if (!fx) return;
+
+      fx.on = !fx.on;
+      const val = fx.on ? 1 : 0;
+      if (fx.cc !== null && fx.cc !== undefined) {
+        sendMidiCC(fx.cc, fx.on ? 127 : 0);
+      }
+      sendParamChange(fx.page, fx.param, val);
+      sendNRPN(fx.page, fx.param, val);
+
+      savePresets();
+      renderPresetsView();
+      addDiag('TX', `Fixed Pre: ${fx.name} switched ${fx.on ? 'ON' : 'OFF'} [Page 0x${fx.page.toString(16).toUpperCase()} Param 0x${fx.param.toString(16).toUpperCase()}]`);
+    }
+
+    function toggleFixedPostEffect(presetNum, fxKey) {
+      const p = state.presets[presetNum];
+      if (!p) return;
+      ensurePresetEffects(p);
+      const fx = p.fixedPost[fxKey];
+      if (!fx) return;
+
+      fx.on = !fx.on;
+      const val = fx.on ? 1 : 0;
+      if (fx.cc !== null && fx.cc !== undefined) {
+        sendMidiCC(fx.cc, fx.on ? 127 : 0);
+      }
+      sendParamChange(fx.page, fx.param, val);
+      sendNRPN(fx.page, fx.param, val);
+
+      savePresets();
+      renderPresetsView();
+      addDiag('TX', `Fixed Post: ${fx.name} switched ${fx.on ? 'ON' : 'OFF'} [Page 0x${fx.page.toString(16).toUpperCase()} Param 0x${fx.param.toString(16).toUpperCase()}]`);
+    }
+
+    function renderFixedEffectCardHtml(p, sectionType, fxKey, fx) {
+      if (!fx) return '';
+      const colorClass = `fx-color-${fx.color || 'empty'}`;
+      const stateClass = fx.on ? 'is-on' : 'is-off';
+      const toggleFn = sectionType === 'pre'
+        ? `toggleFixedPreEffect(${p.num}, '${fxKey}')`
+        : `toggleFixedPostEffect(${p.num}, '${fxKey}')`;
+      const categoryLabel = (KEMPER_FX_CATEGORIES[fx.category] && KEMPER_FX_CATEGORIES[fx.category].label) || (fx.category || 'EFFECT').toUpperCase();
+
+      return `
+    <div class="fixed-pedal-card ${colorClass} ${stateClass}" id="fixed-${sectionType}-${p.num}-${fxKey}">
+      <div class="pedal-stripe"></div>
+      
+      <div class="fixed-card-header">
+        <span class="fixed-slot-id">${escapeHtml(fx.slotLabel || fxKey.toUpperCase())}</span>
+        <span class="pedal-state-badge">${fx.on ? 'ACTIVE' : 'BYPASS'}</span>
+      </div>
+
+      <div class="fixed-card-name" title="${escapeHtml(fx.name)}">${escapeHtml(fx.name)}</div>
+      <div class="pedal-tag">${categoryLabel}</div>
+
+      <div class="fixed-switch-btn" onclick="${toggleFn}" title="Click to toggle ${escapeHtml(fx.name)}">
+        <div class="fixed-jewel-led"></div>
+        <span>${fx.on ? 'ON' : 'OFF'}</span>
+      </div>
+    </div>
+  `;
+    }
+
+    function changeEffectType(presetNum, slotKey, newTypeId) {
+      const p = state.presets[presetNum];
+      if (!p) return;
+      ensurePresetEffects(p);
+      const fx = p.effects[slotKey];
+      const item = AVAILABLE_EFFECTS.find(e => e.id === newTypeId);
+      if (!item) return;
+
+      fx.id = item.id;
+      fx.name = item.name;
+      fx.category = item.category;
+      fx.color = item.color;
+      savePresets();
+      renderPresetsView();
+      addDiag('SYS', `Assigned ${fx.slotLabel} → "${fx.name}" (Kemper ${fx.color.toUpperCase()})`);
+    }
+
+    function onFilterChanged() {
+      state.filterQuery = $('txtSearch').value.toLowerCase().trim();
+      renderPresetsView();
+    }
+
+    function setToneFilter(tone, chipEl) {
+      state.toneFilter = tone;
+      document.querySelectorAll('.filter-group .chip').forEach(c => c.classList.remove('active'));
+      chipEl.classList.add('active');
+      renderPresetsView();
+    }
+
+    function onRangePresetChanged() {
+      const isCustom = $('selPresetRange').value === 'custom';
+      $('customRangeWrap').style.display = isCustom ? 'flex' : 'none';
+    }
+
+    function renderPresetsView() {
+      const container = $('viewContainer');
+      const filtered = getFilteredPresets();
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM8 15h8v2H8zm0-4h8v2H8zm0-4h8v2H8z"/></svg>
+        <div style="font-size:16px;font-weight:600;color:#fff;">No presets to display</div>
+        <div style="font-size:13px;">Click "Extract All Presets" above to scan your Kemper Profiler Player, or switch to Demo Mode.</div>
+      </div>
+    `;
+        return;
+      }
+
+      if (state.viewMode === 'single') {
+        renderSinglePresetView(container, filtered);
+      } else if (state.viewMode === 'bank') {
+        renderBankView(container, filtered);
+      } else if (state.viewMode === 'grid') {
+        renderGridView(container, filtered);
+      } else if (state.viewMode === 'table') {
+        renderTableView(container, filtered);
+      } else if (state.viewMode === 'setlist') {
+        renderSetlistView(container, filtered);
+      }
+    }
+
+    // ── Single Preset Mode View ──────────────────────────────────────────────────
+    function renderSinglePresetView(container, presets) {
+      const currentNum = state.selectedPresetNumber || (presets[0] ? presets[0].num : 1);
+      const p = state.presets[currentNum] || presets.find(x => x.num === currentNum) || presets[0];
+
+      if (!p) {
+        container.innerHTML = `
+      <div class="empty-state">
+        <div style="font-size:16px;font-weight:600;color:#fff;">No preset selected</div>
+      </div>
+    `;
+        return;
+      }
+
+      ensurePresetEffects(p);
+
+      const isActive = state.activePresetNumber === p.num;
+      const gain = p.gain !== null && p.gain !== undefined ? p.gain : 3.5;
+      const ampVol = p.ampVol !== null && p.ampVol !== undefined ? p.ampVol : 0.0;
+      const rigVol = p.rigVol !== null && p.rigVol !== undefined ? p.rigVol : 0.0;
+      const bass = p.bass !== null && p.bass !== undefined ? p.bass : 0.0;
+      const mid = p.mid !== null && p.mid !== undefined ? p.mid : 0.0;
+      const treb = p.treb !== null && p.treb !== undefined ? p.treb : 0.0;
+      const pres = p.pres !== null && p.pres !== undefined ? p.pres : 0.0;
+
+      const toneClass = gain < 3.0 ? 'tone-clean' : (gain < 5.5 ? 'tone-crunch' : (gain < 7.5 ? 'tone-lead' : 'tone-highgain'));
+      const toneLabel = gain < 3.0 ? 'Clean' : (gain < 5.5 ? 'Crunch' : (gain < 7.5 ? 'Lead' : 'High-Gain'));
+
+      const bank = p.bank || Math.ceil(p.num / 5);
+      const slot = p.slot || (((p.num - 1) % 5) + 1);
+
+      // All presets for picker
+      const allAvailable = state.presets.filter(x => x !== undefined && x !== null);
+      const optionsHtml = allAvailable.map(x => `
+    <option value="${x.num}" ${x.num === p.num ? 'selected' : ''}>
+      #${String(x.num).padStart(2, '0')}: ${escapeHtml(x.name || `Preset #${x.num}`)} (B${x.bank || Math.ceil(x.num / 5)}-S${x.slot || (((x.num - 1) % 5) + 1)})
+    </option>
+  `).join('');
+
+      // 10 Bank quick pills
+      let bankPillsHtml = '';
+      for (let b = 1; b <= 10; b++) {
+        bankPillsHtml += `
+      <div class="bank-pill ${bank === b ? 'active' : ''}" onclick="selectPresetByNum(${(b - 1) * 5 + 1})">
+        B${b}
+      </div>
+    `;
+      }
+
+      // 1. Fixed Pre-Effects (6 Dedicated Front-of-Rig Blocks)
+      const fixedPreKeys = ['noiseGate', 'compressor', 'transpose', 'wah', 'pureBoost', 'vintageChorus'];
+      const fixedPreHtml = fixedPreKeys.map(k => renderFixedEffectCardHtml(p, 'pre', k, p.fixedPre[k])).join('');
+
+      // 2. Pre-Amp Stomp Boxes (Slots A, B, C, D)
+      const preStompKeys = ['a', 'b', 'c', 'd'];
+      const preStompsHtml = preStompKeys.map(k => renderEffectPedalHtml(p, k, p.effects[k])).join('');
+
+      // 3. Post-Amp Effects Boxes (Slots X, MOD, DLY, REV)
+      const postFxKeys = ['x', 'mod', 'dly', 'rev'];
+      const postFxHtml = postFxKeys.map(k => renderEffectPedalHtml(p, k, p.effects[k])).join('');
+
+      // 4. Fixed Post-Effects (2 Dedicated End-of-Chain Blocks)
+      const fixedPostKeys = ['airChorus', 'doubleTracker'];
+      const fixedPostHtml = fixedPostKeys.map(k => renderFixedEffectCardHtml(p, 'post', k, p.fixedPost[k])).join('');
+
+      // Current Bank 5 Slots Ribbon
+      const bankStart = (bank - 1) * 5 + 1;
+      let ribbonHtml = '';
+      for (let s = 1; s <= 5; s++) {
+        const slotPresetNum = bankStart + s - 1;
+        const slotPreset = state.presets[slotPresetNum];
+        const isCurrent = slotPresetNum === p.num;
+        ribbonHtml += `
+      <div class="ribbon-slot-btn ${isCurrent ? 'active' : ''}" onclick="selectPresetByNum(${slotPresetNum})">
+        <span class="ribbon-slot-title">Slot ${s} (#${slotPresetNum})</span>
+        <span class="ribbon-slot-name">${slotPreset ? escapeHtml(slotPreset.name) : `Rig ${bank}-${s}`}</span>
+      </div>
+    `;
+      }
+
+      container.innerHTML = `
+    <div class="single-preset-wrap">
+
+      <!-- Top Preset Navigation Bar -->
+      <div class="single-nav-panel">
+        <div class="single-nav-left">
+          <button class="btn" onclick="selectPreviousPreset()" title="Previous Preset (Left Arrow)">◀ Prev</button>
+          
+          <select class="preset-dropdown-picker" onchange="selectPresetByNum(parseInt(this.value, 10))">
+            ${optionsHtml}
+          </select>
+          
+          <button class="btn" onclick="selectNextPreset()" title="Next Preset (Right Arrow)">Next ▶</button>
+        </div>
+
+        <div class="bank-quick-pills">
+          <span style="font-size:11px;font-weight:700;color:var(--fg-dim);margin-right:4px;">BANK:</span>
+          ${bankPillsHtml}
+        </div>
+
+        <div>
+          <button class="${isActive ? 'btn-primary' : 'btn'}" onclick="auditionPreset(${p.num})" style="padding:7px 16px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            ${isActive ? 'Active on Kemper' : 'Audition Rig'}
+          </button>
+        </div>
+      </div>
+
+      <!-- Single Preset Hero Card -->
+      <div class="single-hero-card">
+        <div class="single-hero-left">
+          <div class="single-hero-sub">
+            <span>Bank ${bank} • Slot ${slot} • PC #${p.num - 1}</span>
+            <span class="tone-badge ${toneClass}">${toneLabel}</span>
+          </div>
+          <h1 class="single-hero-title">${escapeHtml(p.name || `Preset #${p.num}`)}</h1>
+          <div class="single-hero-meta">
+            <span><strong>Amp:</strong> ${escapeHtml(p.amp || '—')}</span>
+            <span><strong>Cab:</strong> ${escapeHtml(p.cab || '—')}</span>
+            <span><strong>Author:</strong> ${escapeHtml(p.author || 'Kemper Amps')}</span>
+            ${p.comment ? `<span><strong>Comment:</strong> ${escapeHtml(p.comment)}</span>` : ''}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:center;">
+          <div class="metric-card" style="min-width:110px;text-align:center;">
+            <span class="metric-lbl">Gain</span>
+            <span class="metric-val" style="color:var(--kemper-amber);">${gain.toFixed(1)}</span>
+            <span class="metric-sub">${toneLabel}</span>
+          </div>
+          <div class="metric-card" style="min-width:110px;text-align:center;">
+            <span class="metric-lbl">Amp Vol</span>
+            <span class="metric-val">${ampVol > 0 ? '+' : ''}${ampVol.toFixed(1)} <span style="font-size:12px;">dB</span></span>
+            <span class="metric-sub">Rig: ${rigVol > 0 ? '+' : ''}${rigVol} dB</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Effects Pedalboard Section -->
+      <div class="pedalboard-container">
+        <div class="pedalboard-header">
+          <div class="pedalboard-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            Kemper Signal Chain &amp; Effects — Click footswitch / button to toggle
+          </div>
+          <div class="color-legend">
+            <span><span class="legend-dot" style="background:#14b8a6;"></span>Turquoise: Compressor</span>
+            <span><span class="legend-dot" style="background:#ef4444;"></span>Red: Dist / Boost</span>
+            <span><span class="legend-dot" style="background:#10b981;"></span>Green: Delay / Reverb</span>
+            <span><span class="legend-dot" style="background:#3b82f6;"></span>Blue: Chorus / Mod</span>
+            <span><span class="legend-dot" style="background:#3b82f6;"></span>Blue: Chorus / Tremolo</span>
+            <span><span class="legend-dot" style="background:#a855f7;"></span>Purple: Phaser / Flanger</span>
+            <span><span class="legend-dot" style="background:#f59e0b;"></span>Amber: Comp / Gate / Wah</span>
+            <span><span class="legend-dot" style="background:#f59e0b;"></span>Amber: Noise Gate / Wah</span>
+            <span><span class="legend-dot" style="background:#06b6d4;"></span>Cyan: EQ / Transpose</span>
+          </div>
+        </div>
+
+        <!-- 1. FIXED PRE-EFFECTS (6 FIXED BLOCKS) -->
+        <div class="fixed-fx-section">
+          <div class="fixed-fx-header">
+            <div class="fixed-fx-title">
+              <span>Stage 1: Fixed Pre-Effects (6 Dedicated Blocks)</span>
+              <span class="fixed-fx-pill">Fixed Chain</span>
+            </div>
+            <span style="font-size:11px;color:var(--fg-dim);">Input Noise Gate • Compressor • Transpose • Wah • Pure Boost • Vintage Chorus</span>
+          </div>
+          <div class="fixed-fx-grid-6">
+            ${fixedPreHtml}
+          </div>
+        </div>
+
+        <!-- 2. FLEXIBLE PRE-AMP STOMPS (A, B, C, D) -->
+        <div>
+          <div class="pedals-row-label" style="margin-bottom:10px;">
+            <span>Stage 2: Flexible Pre-Amp Stompboxes (Slots A • B • C • D) — Keys [1] [2] [3] [4]</span>
+            <span class="fixed-fx-pill">Assignable</span>
+          </div>
+          <div class="pedals-grid">
+            ${preStompsHtml}
+          </div>
+        </div>
+
+        <!-- 3. AMP STACK PROFILE & TONE STACK DIVIDER -->
+        <div class="amp-stage-divider">
+          <div class="amp-stage-line"></div>
+          <div class="amp-stage-badge">
+            <span style="font-size:10px;text-transform:uppercase;color:var(--fg-dim);letter-spacing:0.1em;font-weight:700;">Amp &amp; Cab Profile Stack</span>
+            <span style="font-size:15px;font-weight:800;color:#fff;">${escapeHtml(p.amp || 'Amp Profile')}</span>
+            <span style="font-size:12px;color:var(--fg-muted);">${escapeHtml(p.cab || 'Cabinet')}</span>
+            <span style="font-size:11px;color:var(--kemper-amber);font-family:var(--font-mono);font-weight:700;">GAIN: ${gain.toFixed(1)}</span>
+          </div>
+          <div class="amp-stage-line"></div>
+        </div>
+
+        <!-- 4. FLEXIBLE POST-AMP EFFECTS (X, MOD, DLY, REV) -->
+        <div>
+          <div class="pedals-row-label" style="margin-bottom:10px;">
+            <span>Stage 4: Flexible Post-Amp Effects (Slots X • MOD • DLY • REV) — Keys [5] [6] [7] [8]</span>
+            <span class="fixed-fx-pill">Assignable</span>
+          </div>
+          <div class="pedals-grid">
+            ${postFxHtml}
+          </div>
+        </div>
+
+        <!-- 5. FIXED POST-EFFECTS (2 FIXED BLOCKS) -->
+        <div class="fixed-fx-section">
+          <div class="fixed-fx-header">
+            <div class="fixed-fx-title">
+              <span>Stage 5: Fixed Post-Effects (2 Dedicated Blocks)</span>
+              <span class="fixed-fx-pill">Fixed Chain</span>
+            </div>
+            <span style="font-size:11px;color:var(--fg-dim);">Air Chorus • Double Tracker</span>
+          </div>
+          <div class="fixed-fx-grid-2">
+            ${fixedPostHtml}
+          </div>
+        </div>
+      </div>
+
+      <!-- Tone Stack & Gain Rotary Sliders -->
+      <div class="single-tone-panel">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--fg-muted);letter-spacing:0.06em;">
+          Live Amp & Tone Stack Adjustments (Transmits SysEx Real-Time)
+        </div>
+        <div class="knobs-grid">
+          <div class="knob-box">
+            <span class="knob-title">Gain</span>
+            <span class="knob-display" style="color:var(--kemper-amber);">${gain.toFixed(1)}</span>
+            <input type="range" min="0" max="10" step="0.1" value="${gain}" 
+                   oninput="onLiveSliderTweak('gain', this.value, ${p.num})">
+          </div>
+          <div class="knob-box">
+            <span class="knob-title">Amp Vol</span>
+            <span class="knob-display">${ampVol > 0 ? '+' : ''}${ampVol.toFixed(1)} dB</span>
+            <input type="range" min="-12" max="12" step="0.5" value="${ampVol}" 
+                   oninput="onLiveSliderTweak('ampVol', this.value, ${p.num})">
+          </div>
+          <div class="knob-box">
+            <span class="knob-title">Bass</span>
+            <span class="knob-display">${bass > 0 ? '+' : ''}${bass.toFixed(1)}</span>
+            <input type="range" min="-5" max="5" step="0.2" value="${bass}" 
+                   oninput="onLiveSliderTweak('bass', this.value, ${p.num})">
+          </div>
+          <div class="knob-box">
+            <span class="knob-title">Middle</span>
+            <span class="knob-display">${mid > 0 ? '+' : ''}${mid.toFixed(1)}</span>
+            <input type="range" min="-5" max="5" step="0.2" value="${mid}" 
+                   oninput="onLiveSliderTweak('middle', this.value, ${p.num})">
+          </div>
+          <div class="knob-box">
+            <span class="knob-title">Treble</span>
+            <span class="knob-display">${treb > 0 ? '+' : ''}${treb.toFixed(1)}</span>
+            <input type="range" min="-5" max="5" step="0.2" value="${treb}" 
+                   oninput="onLiveSliderTweak('treble', this.value, ${p.num})">
+          </div>
+          <div class="knob-box">
+            <span class="knob-title">Presence</span>
+            <span class="knob-display">${pres > 0 ? '+' : ''}${pres.toFixed(1)}</span>
+            <input type="range" min="-5" max="5" step="0.2" value="${pres}" 
+                   oninput="onLiveSliderTweak('presence', this.value, ${p.num})">
+          </div>
+        </div>
+      </div>
+
+      <!-- Current Bank 5 Slots Ribbon -->
+      <div style="background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 18px;display:flex;flex-direction:column;gap:8px;">
+        <span style="font-size:11px;font-weight:700;color:var(--fg-dim);text-transform:uppercase;">Bank ${bank} Rigs (Quick Switch)</span>
+        <div class="bank-slots-ribbon">
+          ${ribbonHtml}
+        </div>
+      </div>
+
+    </div>
+  `;
+    }
+
+    function renderEffectPedalHtml(p, slotKey, fx) {
+      if (!fx) return '';
+      const colorClass = `fx-color-${fx.color || 'empty'}`;
+      const stateClass = fx.on ? 'is-on' : 'is-off';
+      const categoryLabel = (KEMPER_FX_CATEGORIES[fx.category] && KEMPER_FX_CATEGORIES[fx.category].label) || (fx.category || 'EFFECT').toUpperCase();
+
+      const typeOptions = AVAILABLE_EFFECTS.map(e => `
+    <option value="${e.id}" ${e.name === fx.name || e.id === fx.id ? 'selected' : ''}>
+      [${e.color.toUpperCase()}] ${e.name}
+    </option>
+  `).join('');
+
+      return `
+    <div class="effect-pedal ${colorClass} ${stateClass}" id="pedal-${p.num}-${slotKey}">
+      <div class="pedal-stripe"></div>
+
+      <div class="pedal-header">
+        <span class="pedal-slot-id">${escapeHtml(fx.slotLabel || slotKey.toUpperCase())}</span>
+        <span class="pedal-state-badge">${fx.on ? 'ON' : 'BYPASS'}</span>
+      </div>
+
+      <div class="pedal-name" title="${escapeHtml(fx.name)}">${escapeHtml(fx.name)}</div>
+      <div class="pedal-tag">${categoryLabel}</div>
+
+      <!-- Stomp Footswitch & LED -->
+      <div class="stomp-switch-wrap" onclick="toggleEffect(${p.num}, '${slotKey}')" title="Click footswitch to toggle ${fx.slotLabel}">
+        <div class="stomp-led"></div>
+        <div class="stomp-button">
+          <div class="stomp-inner-bezel">
+            <div class="stomp-inner-center"></div>
+          </div>
+        </div>
+        <span style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:var(--fg-muted);">
+          ${fx.on ? 'ON (CLICK TO OFF)' : 'OFF (CLICK TO ON)'}
+        </span>
+      </div>
+
+      <!-- Type Select -->
+      <select class="pedal-type-select" onchange="changeEffectType(${p.num}, '${slotKey}', this.value)" title="Change effect model">
+        ${typeOptions}
+      </select>
+    </div>
+  `;
+    }
+
+    function getFilteredPresets() {
+      const list = state.presets.filter(p => p !== undefined && p !== null);
+      return list.filter(p => {
+        // Search query
+        if (state.filterQuery) {
+          const q = state.filterQuery;
+          const match = (p.name && p.name.toLowerCase().includes(q)) ||
+            (p.amp && p.amp.toLowerCase().includes(q)) ||
+            (p.cab && p.cab.toLowerCase().includes(q)) ||
+            (p.author && p.author.toLowerCase().includes(q)) ||
+            String(p.num) === q;
+          if (!match) return false;
+        }
+        // Tone filter
+        if (state.toneFilter !== 'all') {
+          const g = p.gain !== null && p.gain !== undefined ? p.gain : 3.0;
+          if (state.toneFilter === 'clean' && g >= 3.0) return false;
+          if (state.toneFilter === 'crunch' && (g < 3.0 || g >= 5.5)) return false;
+          if (state.toneFilter === 'lead' && g < 5.5) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderBankView(container, presets) {
+      // Group presets by bank (1 to 10+)
+      const banksMap = {};
+      presets.forEach(p => {
+        const b = p.bank || Math.ceil(p.num / 5);
+        if (!banksMap[b]) banksMap[b] = [];
+        banksMap[b].push(p);
+      });
+
+      let html = '';
+      const bankKeys = Object.keys(banksMap).map(Number).sort((a, b) => a - b);
+
+      bankKeys.forEach(bankNum => {
+        const rigs = banksMap[bankNum];
+        html += `
+      <div class="bank-section">
+        <div class="bank-header">
+          <div class="bank-title-group">
+            <span class="bank-badge">Bank ${bankNum}</span>
+            <span class="bank-name">Bank ${bankNum} (${rigs.length} Rigs)</span>
+          </div>
+          <span class="bank-summary">Slots ${rigs[0].num} – ${rigs[rigs.length - 1].num}</span>
+        </div>
+        <div class="bank-rigs-grid">
+          ${rigs.map(p => renderPresetCardHtml(p)).join('')}
+        </div>
+      </div>
+    `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderGridView(container, presets) {
+      container.innerHTML = `
+    <div class="flat-grid">
+      ${presets.map(p => renderPresetCardHtml(p)).join('')}
+    </div>
+  `;
+    }
+
+    function renderPresetCardHtml(p) {
+      const isActive = state.activePresetNumber === p.num;
+      const isScanning = state.isExtracting && state.currentScanIndex === p.num;
+      const gain = p.gain !== null && p.gain !== undefined ? p.gain : 3.5;
+      const toneClass = gain < 3.0 ? 'tone-clean' : (gain < 5.5 ? 'tone-crunch' : (gain < 7.5 ? 'tone-lead' : 'tone-highgain'));
+      const toneLabel = gain < 3.0 ? 'Clean' : (gain < 5.5 ? 'Crunch' : (gain < 7.5 ? 'Lead' : 'High-Gain'));
+
+      const gainPct = Math.min(100, Math.round((gain / 10) * 100));
+      const ampVol = p.ampVol !== null && p.ampVol !== undefined ? (p.ampVol > 0 ? '+' : '') + p.ampVol + ' dB' : '0.0 dB';
+      const rigVol = p.rigVol !== null && p.rigVol !== undefined ? (p.rigVol > 0 ? '+' : '') + p.rigVol + ' dB' : '0.0 dB';
+
+      return `
+    <div class="preset-card ${isActive ? 'active-kemper' : ''} ${p.isEmpty ? 'empty-rig' : ''}" 
+         id="card-preset-${p.num}"
+         onclick="openSinglePresetView(${p.num})">
+      
+      <div class="preset-card-top">
+        <div class="preset-idx-group">
+          <span class="preset-num">#${p.num}</span>
+          <span class="preset-slot">B${p.bank || Math.ceil(p.num / 5)}-S${p.slot || ((p.num - 1) % 5) + 1}</span>
+        </div>
+        <span class="tone-badge ${toneClass}">${toneLabel}</span>
+      </div>
+
+      <div class="preset-name" title="${escapeHtml(p.name || '')}">${escapeHtml(p.name || `Preset #${p.num}`)}</div>
+
+      <div class="preset-tags">
+        <div class="tag-row">
+          <span class="tag-label">Amp:</span>
+          <span class="tag-val">${escapeHtml(p.amp || '—')}</span>
+        </div>
+        <div class="tag-row">
+          <span class="tag-label">Cab:</span>
+          <span class="tag-val">${escapeHtml(p.cab || '—')}</span>
+        </div>
+        <div class="tag-row">
+          <span class="tag-label">By:</span>
+          <span class="tag-val">${escapeHtml(p.author || 'Kemper Amps')}</span>
+        </div>
+      </div>
+
+      <!-- Mini Tone Gauges -->
+      <div class="preset-meters">
+        <div class="mini-meter">
+          <div class="mini-meter-head">
+            <span>Gain</span>
+            <span class="mini-meter-val">${gain.toFixed(1)}</span>
+          </div>
+          <div class="mini-bar">
+            <div class="mini-bar-fill ${gain >= 5.5 ? 'amber' : ''}" style="width: ${gainPct}%"></div>
+          </div>
+        </div>
+
+        <div class="mini-meter">
+          <div class="mini-meter-head">
+            <span>Amp Vol</span>
+            <span class="mini-meter-val">${ampVol}</span>
+          </div>
+          <div class="mini-bar">
+            <div class="mini-bar-fill cyan" style="width: 50%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="preset-card-footer" onclick="event.stopPropagation()">
+        <span style="font-size:11px;color:var(--fg-dim);">PC #${p.num - 1}</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" style="font-size:11px;padding:3px 8px;" onclick="openSinglePresetView(${p.num})">Stomps</button>
+          <button class="btn-audition" onclick="auditionPreset(${p.num})">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Audition
+          </button>
+        </div>
+      </div>
+
+    </div>
+  `;
+    }
+
+    function renderTableView(container, presets) {
+      let rows = presets.map(p => {
+        const gain = p.gain !== null && p.gain !== undefined ? p.gain.toFixed(1) : '—';
+        const ampVol = p.ampVol !== null && p.ampVol !== undefined ? (p.ampVol > 0 ? '+' : '') + p.ampVol + ' dB' : '—';
+        const rigVol = p.rigVol !== null && p.rigVol !== undefined ? (p.rigVol > 0 ? '+' : '') + p.rigVol + ' dB' : '—';
+        const bass = p.bass !== null && p.bass !== undefined ? (p.bass > 0 ? '+' : '') + p.bass : '—';
+        const mid = p.mid !== null && p.mid !== undefined ? (p.mid > 0 ? '+' : '') + p.mid : '—';
+        const treb = p.treb !== null && p.treb !== undefined ? (p.treb > 0 ? '+' : '') + p.treb : '—';
+        const pres = p.pres !== null && p.pres !== undefined ? (p.pres > 0 ? '+' : '') + p.pres : '—';
+
+        return `
+      <tr onclick="openSinglePresetView(${p.num})" style="cursor:pointer;" title="Click to view rig & toggle effect stomps">
+        <td style="font-family:var(--font-mono);font-weight:700;">#${p.num}</td>
+        <td>Bank ${p.bank || Math.ceil(p.num / 5)} • Slot ${p.slot || ((p.num - 1) % 5) + 1}</td>
+        <td style="font-weight:600;color:#fff;">${escapeHtml(p.name || '')}</td>
+        <td>${escapeHtml(p.amp || '—')}</td>
+        <td>${escapeHtml(p.cab || '—')}</td>
+        <td style="font-family:var(--font-mono);color:var(--kemper-amber);font-weight:700;">${gain}</td>
+        <td style="font-family:var(--font-mono);">${ampVol}</td>
+        <td style="font-family:var(--font-mono);">${rigVol}</td>
+        <td style="font-family:var(--font-mono);color:var(--fg-muted);">${bass} / ${mid} / ${treb} / ${pres}</td>
+        <td>${escapeHtml(p.author || '—')}</td>
+        <td onclick="event.stopPropagation()">
+          <div style="display:flex;gap:4px;">
+            <button class="btn" style="padding:2px 7px;font-size:11px;" onclick="openSinglePresetView(${p.num})">Stomps</button>
+            <button class="btn-audition" style="padding:2px 8px;" onclick="auditionPreset(${p.num})">Play</button>
+          </div>
+        </td>
+      </tr>
+    `;
+      }).join('');
+
+      container.innerHTML = `
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Location</th>
+            <th>Rig Name</th>
+            <th>Amp Model</th>
+            <th>Cabinet</th>
+            <th>Gain</th>
+            <th>Amp Vol</th>
+            <th>Rig Vol</th>
+            <th>B / M / T / P</th>
+            <th>Author</th>
+            <th>Audition</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows}
+        </tbody>
+      </table>
+    </div>
+  `;
+    }
+
+    function renderSetlistView(container, presets) {
+      // Group by Bank for quick stage reading
+      const banksMap = {};
+      presets.forEach(p => {
+        const b = p.bank || Math.ceil(p.num / 5);
+        if (!banksMap[b]) banksMap[b] = [];
+        banksMap[b].push(p);
+      });
+
+      let html = '<div class="setlist-view">';
+      Object.keys(banksMap).map(Number).sort((a, b) => a - b).forEach(b => {
+        const rigs = banksMap[b];
+        html += `
+      <div class="setlist-bank-card">
+        <div class="setlist-bank-title">Bank ${b}</div>
+        ${rigs.map(p => `
+          <div class="setlist-item" onclick="auditionPreset(${p.num})" style="cursor:pointer;" title="Click to audition">
+            <div class="setlist-item-left">
+              <span class="setlist-slot-badge">S${p.slot || ((p.num - 1) % 5) + 1}</span>
+              <span class="setlist-name">${escapeHtml(p.name)}</span>
+            </div>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--kemper-amber);">
+              ${p.gain !== null && p.gain !== undefined ? 'G:' + p.gain.toFixed(1) : ''}
+            </span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+      });
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    // ── Interactive Controls: Audition & Tweak ────────────────────────────────────
+    function auditionPreset(num) {
+      state.activePresetNumber = num;
+      highlightActivePresetCard(num);
+      sendProgramChange(num);
+
+      const preset = state.presets[num];
+      if (preset) {
+        $('metricActiveRig').textContent = preset.name;
+        $('metricActiveSlot').textContent = `Slot #${num} (Bank ${preset.bank} • Slot ${preset.slot})`;
+        addDiag('SYS', `Auditioning Preset #${num}: "${preset.name}"`);
+      }
+    }
+
+    function highlightActivePresetCard(num) {
+      document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active-kemper'));
+      const el = $(`card-preset-${num}`);
+      if (el) el.classList.add('active-kemper');
+    }
+
+    // ── Modal Details Inspector ──────────────────────────────────────────────────
+    function openPresetModal(num) {
+      const p = state.presets[num];
+      if (!p) return;
+
+      $('modalSlotHeader').textContent = `Bank ${p.bank || Math.ceil(num / 5)} • Slot ${p.slot || ((num - 1) % 5) + 1} • Preset #${num}`;
+      $('modalPresetName').textContent = p.name || `Preset #${num}`;
+
+      const gain = p.gain !== null && p.gain !== undefined ? p.gain : 3.5;
+      const ampVol = p.ampVol !== null && p.ampVol !== undefined ? p.ampVol : 0.0;
+      const rigVol = p.rigVol !== null && p.rigVol !== undefined ? p.rigVol : 0.0;
+      const bass = p.bass !== null && p.bass !== undefined ? p.bass : 0.0;
+      const mid = p.mid !== null && p.mid !== undefined ? p.mid : 0.0;
+      const treb = p.treb !== null && p.treb !== undefined ? p.treb : 0.0;
+      const pres = p.pres !== null && p.pres !== undefined ? p.pres : 0.0;
+
+      $('modalBody').innerHTML = `
+    <!-- Top info cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+      <div class="metric-card">
+        <span class="metric-lbl">Amplifier</span>
+        <span style="font-size:15px;font-weight:700;color:#fff;">${escapeHtml(p.amp || '—')}</span>
+        <span class="metric-sub">${escapeHtml(p.author || 'Author unspecified')}</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-lbl">Cabinet</span>
+        <span style="font-size:15px;font-weight:700;color:#fff;">${escapeHtml(p.cab || '—')}</span>
+        <span class="metric-sub">Speaker section</span>
+      </div>
+    </div>
+
+    <!-- Rotary Knobs & Sliders -->
+    <div>
+      <h3 style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--fg-muted);letter-spacing:0.05em;margin-bottom:10px;">
+        Tone Stack & Gain Settings
+      </h3>
+      <div class="knobs-grid">
+        <div class="knob-box">
+          <span class="knob-title">Gain</span>
+          <span class="knob-display" style="color:var(--kemper-amber);">${gain.toFixed(1)}</span>
+          <input type="range" min="0" max="10" step="0.1" value="${gain}" 
+                 oninput="onLiveSliderTweak('gain', this.value, ${num})">
+        </div>
+        <div class="knob-box">
+          <span class="knob-title">Amp Vol</span>
+          <span class="knob-display">${ampVol > 0 ? '+' : ''}${ampVol.toFixed(1)} dB</span>
+          <input type="range" min="-12" max="12" step="0.5" value="${ampVol}" 
+                 oninput="onLiveSliderTweak('ampVol', this.value, ${num})">
+        </div>
+        <div class="knob-box">
+          <span class="knob-title">Bass</span>
+          <span class="knob-display">${bass > 0 ? '+' : ''}${bass.toFixed(1)}</span>
+          <input type="range" min="-5" max="5" step="0.2" value="${bass}" 
+                 oninput="onLiveSliderTweak('bass', this.value, ${num})">
+        </div>
+        <div class="knob-box">
+          <span class="knob-title">Middle</span>
+          <span class="knob-display">${mid > 0 ? '+' : ''}${mid.toFixed(1)}</span>
+          <input type="range" min="-5" max="5" step="0.2" value="${mid}" 
+                 oninput="onLiveSliderTweak('middle', this.value, ${num})">
+        </div>
+        <div class="knob-box">
+          <span class="knob-title">Treble</span>
+          <span class="knob-display">${treb > 0 ? '+' : ''}${treb.toFixed(1)}</span>
+          <input type="range" min="-5" max="5" step="0.2" value="${treb}" 
+                 oninput="onLiveSliderTweak('treble', this.value, ${num})">
+        </div>
+        <div class="knob-box">
+          <span class="knob-title">Presence</span>
+          <span class="knob-display">${pres > 0 ? '+' : ''}${pres.toFixed(1)}</span>
+          <input type="range" min="-5" max="5" step="0.2" value="${pres}" 
+                 oninput="onLiveSliderTweak('presence', this.value, ${num})">
+        </div>
+      </div>
+    </div>
+
+    <!-- Metadata Details -->
+    <div style="background:#0c1018;border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;display:flex;flex-direction:column;gap:6px;font-size:12px;">
+      <div><strong style="color:var(--fg-dim);">Creation Date:</strong> ${p.date || '—'}</div>
+      <div><strong style="color:var(--fg-dim);">Rig Comment:</strong> ${escapeHtml(p.comment || 'None')}</div>
+      <div><strong style="color:var(--fg-dim);">Rig Volume:</strong> ${rigVol > 0 ? '+' : ''}${rigVol} dB</div>
+      <div><strong style="color:var(--fg-dim);">MIDI Program Change:</strong> PC #${num - 1}</div>
+    </div>
+
+    <!-- Actions -->
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="btn-primary" onclick="auditionPreset(${num});closePresetModal();">
+        Audition this Rig
+      </button>
+    </div>
+  `;
+
+      $('presetModal').classList.add('open');
+    }
+
+    function onLiveSliderTweak(paramKey, val, presetNum) {
+      const p = state.presets[presetNum];
+      if (!p) return;
+      p[paramKey] = parseFloat(val);
+
+      // If in hardware mode, send real-time Single Parameter Change (Func 0x01)
+      if (state.mode === 'hardware' && state.outPort) {
+        let page = 0x0A, param = 0x04, rawVal = 0;
+        if (paramKey === 'gain') {
+          page = ADDR.ampGain.page; param = ADDR.ampGain.param;
+          rawVal = Math.round((parseFloat(val) / 10) * 16383);
+        } else if (paramKey === 'ampVol') {
+          page = ADDR.ampVolume.page; param = ADDR.ampVolume.param;
+          rawVal = Math.round(((parseFloat(val) + 12) / 24) * 16383);
+        }
+        const msb = (rawVal >> 7) & 0x7F;
+        const lsb = rawVal & 0x7F;
+        const msg = [0xF0, ...KEMPER_MANU_ID, PRODUCT_PROFILER, DEVICE_ID_OMNI, FUNC_PARAM_CHANGE, 0x00, page, param, msb, lsb, 0xF7];
+        sendRawMidi(msg, `Tweak ${paramKey} to ${val}`);
+      }
+    }
+
+    function closePresetModal() {
+      $('presetModal').classList.remove('open');
+    }
+    function closeModalOnBackdrop(e) {
+      if (e.target === $('presetModal')) closePresetModal();
+    }
+
+    // ── Metrics Calculation ──────────────────────────────────────────────────────
+    function updateMetrics() {
+      const list = state.presets.filter(p => p !== undefined && p !== null);
+      $('metricTotal').textContent = list.length;
+
+      const extractedCount = list.filter(p => !p.isEmpty).length;
+      $('metricExtracted').textContent = extractedCount;
+      $('metricExtractedSub').textContent = `${list.length - extractedCount} empty`;
+
+      // Average Gain calculation
+      const validGains = list.map(p => p.gain).filter(g => g !== null && g !== undefined);
+      if (validGains.length > 0) {
+        const avg = validGains.reduce((a, b) => a + b, 0) / validGains.length;
+        $('metricAvgGain').textContent = avg.toFixed(1);
+      } else {
+        $('metricAvgGain').textContent = '—';
+      }
+
+      if (state.lastScanTimestamp) {
+        const d = new Date(state.lastScanTimestamp);
+        $('metricScanDate').textContent = d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+    }
+
+    // ── Export & Import Utilities ────────────────────────────────────────────────
+    function exportToJson() {
+      const list = state.presets.filter(p => p !== undefined && p !== null);
+      if (list.length === 0) {
+        alert('No extracted presets to export. Please extract or load presets first.');
+        return;
+      }
+
+      const exportData = {
+        generator: "Kemper Profiler Player Preset Extractor",
+        exportedAt: new Date().toISOString(),
+        totalPresets: list.length,
+        presets: list
+      };
+
+      const jsonStr = JSON.stringify(exportData, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kemper-player-presets-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      addDiag('SYS', `Exported ${list.length} presets to JSON file.`);
+    }
+
+    function exportToCsv() {
+      const list = state.presets.filter(p => p !== undefined && p !== null);
+      if (list.length === 0) {
+        alert('No presets to export.');
+        return;
+      }
+
+      const headers = ['Preset', 'Bank', 'Slot', 'RigName', 'AmpModel', 'Cabinet', 'Author', 'Gain', 'AmpVol_dB', 'RigVol_dB', 'Bass', 'Middle', 'Treble', 'Presence', 'Definition', 'Clarity', 'Date', 'Comment'];
+      const rows = list.map(p => [
+        p.num,
+        p.bank || Math.ceil(p.num / 5),
+        p.slot || ((p.num - 1) % 5) + 1,
+        `"${(p.name || '').replace(/"/g, '""')}"`,
+        `"${(p.amp || '').replace(/"/g, '""')}"`,
+        `"${(p.cab || '').replace(/"/g, '""')}"`,
+        `"${(p.author || '').replace(/"/g, '""')}"`,
+        p.gain !== null && p.gain !== undefined ? p.gain : '',
+        p.ampVol !== null && p.ampVol !== undefined ? p.ampVol : '',
+        p.rigVol !== null && p.rigVol !== undefined ? p.rigVol : '',
+        p.bass !== null && p.bass !== undefined ? p.bass : '',
+        p.mid !== null && p.mid !== undefined ? p.mid : '',
+        p.treb !== null && p.treb !== undefined ? p.treb : '',
+        p.pres !== null && p.pres !== undefined ? p.pres : '',
+        p.def !== null && p.def !== undefined ? p.def : '',
+        p.clar !== null && p.clar !== undefined ? p.clar : '',
+        `"${(p.date || '').replace(/"/g, '""')}"`,
+        `"${(p.comment || '').replace(/"/g, '""')}"`
+      ]);
+
+      const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kemper-player-presets-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      addDiag('SYS', `Exported ${list.length} presets to CSV spreadsheet.`);
+    }
+
+    function exportToSetlistFormat() {
+      const list = state.presets.filter(p => p !== undefined && p !== null);
+      if (list.length === 0) {
+        alert('No extracted presets found. Please extract presets first.');
+        return;
+      }
+
+      // Format matching the Setlist.json "presets" array schema:
+      // { "pgm": "1-1", "label": "AC20 CLN CMP", "effects": [ [ ... ], [ ... ] ] }
+      const formatted = list.map(p => {
+        ensurePresetEffects(p);
+        const bank = p.bank || Math.ceil(p.num / 5);
+        const slot = p.slot || (((p.num - 1) % 5) + 1);
+
+        // Effects row 2 matches stomps: A, B, C, D, X, MOD, DLY, REV
+        const fx = p.effects;
+        const fxRow2 = [
+          { [fx.a.name.slice(0, 3).toUpperCase()]: fx.a.on ? 1 : 0 },
+          { [fx.b.name.slice(0, 3).toUpperCase()]: fx.b.on ? 1 : 0 },
+          { [fx.c.name.slice(0, 3).toUpperCase()]: fx.c.on ? 1 : 0 },
+          { [fx.d.name.slice(0, 3).toUpperCase()]: fx.d.on ? 1 : 0 },
+          { [fx.x.name.slice(0, 3).toUpperCase()]: fx.x.on ? 1 : 0 },
+          { [fx.mod.name.slice(0, 3).toUpperCase()]: fx.mod.on ? 1 : 0 },
+          { [fx.dly.name.slice(0, 3).toUpperCase()]: fx.dly.on ? 1 : 0 },
+          { [fx.rev.name.slice(0, 3).toUpperCase()]: fx.rev.on ? 1 : 0 }
+        ];
+
+        const entry = {
+          pgm: `${bank}-${slot}`,
+          label: p.name || `Rig ${bank}-${slot}`,
+          effects: [
+            [{ "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 }],
+            fxRow2
+          ]
+        };
+        if (p.amp) entry.amp = p.amp;
+        if (p.gain !== null && p.gain !== undefined) entry.gain = p.gain;
+        return entry;
+      });
+
+      const jsonText = JSON.stringify(formatted, null, 2);
+      navigator.clipboard.writeText(jsonText).then(() => {
+        alert(`Copied ${formatted.length} presets to clipboard in Setlist.json format!\n\nYou can now paste this directly into the "presets" array of your Setlist.json.`);
+        addDiag('SYS', `Copied ${formatted.length} presets in Setlist.json format to clipboard.`);
+      }).catch(err => {
+        console.error('Clipboard copy failed:', err);
+        // Fallback: download as json
+        const blob = new Blob([jsonText], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'setlist-presets-snippet.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        addDiag('SYS', `Downloaded ${formatted.length} presets in Setlist.json format.`);
+      });
+    }
+
+    function importFromJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = JSON.parse(evt.target.result);
+          if (Array.isArray(data.presets)) {
+            state.presets = data.presets;
+            state.lastScanTimestamp = data.exportedAt || new Date().toISOString();
+            state.presets.forEach(p => { if (p) ensurePresetEffects(p); });
+            savePresets();
+            updateMetrics();
+            renderPresetsView();
+            addDiag('SYS', `Imported ${data.presets.length} presets from file "${file.name}".`);
+          } else {
+            alert('Invalid JSON file format: Missing "presets" array.');
+          }
+        } catch (err) {
+          alert('Failed to parse JSON file: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function loadFromWorkspaceSetlistJson() {
+      try {
+        const res = await fetch('Setlist.json');
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' (' + res.statusText + ')');
+        const data = await res.json();
+        const kp = data.devices && data.devices.find(d => d.name && d.name.toLowerCase().includes('kemper'));
+        if (!kp || !Array.isArray(kp.presets) || kp.presets.length === 0) {
+          alert('Setlist.json was read, but no Kemper Profiler Player presets were found.');
+          return;
+        }
+
+        const fxMap = {
+          'CMP': { id: 'dyn_compressor', name: 'Compressor', category: 'compressor', color: 'amber' },
+          'CMP': { id: 'dyn_compressor', name: 'Compressor', category: 'compressor', color: 'turquoise' },
+          'TRM': { id: 'mod_tremolo', name: 'Tremolo', category: 'tremolo', color: 'blue' },
+          'BST': { id: 'bst_pure', name: 'Pure Boost', category: 'boost', color: 'red' },
+          'BST': { id: 'bst_pure', name: 'Pure Booster', category: 'boost', color: 'red' },
+          'DIS': { id: 'drv_greenscream', name: 'Green Scream', category: 'distortion', color: 'red' },
+          'PHA': { id: 'mod_phasero', name: 'Phaser O-Type', category: 'phaser', color: 'purple' },
+          'PHA': { id: 'mod_phaser', name: 'Phaser', category: 'phaser', color: 'purple' },
+          'FLA': { id: 'mod_flanger', name: 'Flanger', category: 'flanger', color: 'purple' },
+          'CHR': { id: 'mod_vintagechr', name: 'Vintage Chorus', category: 'chorus', color: 'blue' },
+          'DLY': { id: 'dly_tap', name: 'Tap Delay', category: 'delay', color: 'green' },
+          'REV': { id: 'rev_spring', name: 'Spring Reverb', category: 'reverb', color: 'green' },
+          'DLY': { id: 'dly_single', name: 'Single Delay', category: 'delay', color: 'green' },
+          'REV': { id: 'rev_easy', name: 'Easy Reverb', category: 'reverb', color: 'green' },
+          'EQ': { id: 'eq_graphic', name: 'Graphic EQ', category: 'eq', color: 'cyan' },
+          '': { id: 'empty', name: '(Empty / Bypass)', category: 'empty', color: 'empty' }
+        };
+
+        const slotKeys = ['a', 'b', 'c', 'd', 'x', 'mod', 'dly', 'rev'];
+        const slotLabels = ['Stomp A', 'Stomp B', 'Stomp C', 'Stomp D', 'Module X', 'Module MOD', 'Delay', 'Reverb'];
+        const slotCcs = [17, 18, 19, 20, 22, 24, 27, 29];
+        const slotPages = [0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39];
+
+        state.presets = [];
+        kp.presets.forEach((rawP, idx) => {
+          const presetNum = idx + 1;
+          let bank = Math.ceil(presetNum / 5);
+          let slot = ((presetNum - 1) % 5) + 1;
+          if (rawP.pgm && rawP.pgm.includes('-')) {
+            const parts = rawP.pgm.split('-');
+            bank = parseInt(parts[0], 10) || bank;
+            slot = parseInt(parts[1], 10) || slot;
+          }
+
+          const isSolo = rawP.label && /solo/i.test(rawP.label);
+          const isLead = rawP.label && /lead|cru/i.test(rawP.label);
+          const defaultGain = isSolo ? 7.2 : (isLead ? 5.5 : 2.4);
+
+          const p = {
+            num: presetNum,
+            bank: bank,
+            slot: slot,
+            name: rawP.label || `Rig ${bank}-${slot}`,
+            amp: rawP.amp || (rawP.label && rawP.label.includes('AC20') ? 'Morgan AC20' : 'Kemper Amp'),
+            cab: rawP.cab || 'Kemper Cab',
+            author: 'Setlist.json',
+            gain: rawP.gain !== undefined ? rawP.gain : defaultGain,
+            ampVol: 0.0,
+            rigVol: 0.0,
+            bass: 0.0, mid: 0.0, treb: 0.0, pres: 0.0, def: 7.5, clar: 7.0
+          };
+
+          ensurePresetEffects(p);
+
+          // Map effects from Setlist.json row 2
+          if (Array.isArray(rawP.effects) && rawP.effects[1] && Array.isArray(rawP.effects[1])) {
+            const row2 = rawP.effects[1];
+            slotKeys.forEach((key, slotIdx) => {
+              if (row2[slotIdx]) {
+                const fxKey = Object.keys(row2[slotIdx])[0] || '';
+                const isOn = row2[slotIdx][fxKey] === 1;
+                const item = fxMap[fxKey] || fxMap[''];
+                p.effects[key] = {
+                  slot: key,
+                  slotLabel: slotLabels[slotIdx],
+                  cc: slotCcs[slotIdx],
+                  page: slotPages[slotIdx],
+                  id: item.id,
+                  name: item.name,
+                  category: item.category,
+                  color: item.color,
+                  on: isOn
+                };
+              }
+            });
+          }
+
+          // Map fixed effects from Setlist.json row 1
+          if (Array.isArray(rawP.effects) && rawP.effects[0] && Array.isArray(rawP.effects[0])) {
+            const row1 = rawP.effects[0];
+            row1.forEach(item => {
+              const k = Object.keys(item)[0];
+              const val = item[k] === 1;
+              if (k === 'PRE-BST' && p.fixedPre && p.fixedPre.pureBoost) p.fixedPre.pureBoost.on = val;
+              if (k === 'CHR' && p.fixedPre && p.fixedPre.vintageChorus) p.fixedPre.vintageChorus.on = val;
+            });
+          }
+
+          state.presets[presetNum] = p;
+        });
+
+        state.selectedPresetNumber = 1;
+        savePresets();
+        updateMetrics();
+        renderPresetsView();
+        addDiag('SYS', `Loaded ${kp.presets.length} presets directly from Setlist.json.`);
+        alert(`Loaded ${kp.presets.length} presets from Setlist.json!`);
+      } catch (err) {
+        console.error('Failed to load Setlist.json:', err);
+        alert('Failed to load Setlist.json: ' + err.message);
+      }
+    }
+
+    function openSetlistPrint() {
+      setViewMode('setlist');
+      setTimeout(() => window.print(), 300);
+    }
+
+    // ── Diagnostics Console Helper ───────────────────────────────────────────────
+    function addDiag(type, msg) {
+      const now = new Date();
+      const time = now.toTimeString().slice(0, 8);
+      const logEl = $('diagLog');
+
+      const div = document.createElement('div');
+      div.className = 'log-line';
+      div.innerHTML = `
+    <span class="log-time">[${time}]</span>
+    <span class="log-${type.toLowerCase()}">${type}</span>
+    <span class="log-text">${escapeHtml(msg)}</span>
+  `;
+
+      logEl.prepend(div);
+      while (logEl.children.length > 250) {
+        logEl.removeChild(logEl.lastChild);
+      }
+    }
+
+    function clearDiagLog() {
+      $('diagLog').innerHTML = '';
+    }
+
+    function copyDiagLog() {
+      const lines = Array.from($('diagLog').children).map(c => c.textContent).join('\n');
+      navigator.clipboard.writeText(lines).then(() => alert('Log copied to clipboard!'));
+    }
+
+    // ── Keyboard Shortcuts (Single Preset Mode) ──────────────────────────────────
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (state.viewMode !== 'single') return;
+
+      const currentNum = state.selectedPresetNumber || 1;
+      const p = state.presets[currentNum];
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        selectPreviousPreset();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        selectNextPreset();
+      } else if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        auditionPreset(currentNum);
+      } else if (p && p.effects) {
+        const slotKeys = ['a', 'b', 'c', 'd', 'x', 'mod', 'dly', 'rev'];
+        const keyNum = parseInt(e.key, 10);
+        if (keyNum >= 1 && keyNum <= 8) {
+          e.preventDefault();
+          toggleEffect(currentNum, slotKeys[keyNum - 1]);
+        }
+      }
+    });
+
+    // ── Utilities ────────────────────────────────────────────────────────────────
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+
+</html>
