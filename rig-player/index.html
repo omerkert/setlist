@@ -55,14 +55,14 @@
     <div class="tabs-container">
       <button class="main-tab-btn active" id="tabBtn_preset_list" onclick="switchMainTab('preset-list')">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
+          <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z" />
         </svg>
         1. Preset List
       </button>
 
       <button class="main-tab-btn" id="tabBtn_active_preset" onclick="switchMainTab('active-preset')">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
         </svg>
         2. Active Preset
         <span class="tab-badge" id="tabBadgeActiveRig">—</span>
@@ -70,14 +70,16 @@
 
       <button class="main-tab-btn" id="tabBtn_tuner" onclick="switchMainTab('tuner')">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-14H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
+          <path
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-14H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
         </svg>
         3. Tuner
       </button>
 
       <button class="main-tab-btn" id="tabBtn_etc" onclick="switchMainTab('etc')">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+          <path
+            d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
         </svg>
         4. Etc
       </button>
@@ -90,61 +92,61 @@
     <!-- ══════════════ TAB 1: PRESET LIST ══════════════ -->
     <div class="tab-panel active" id="tabPanel_preset_list">
 
-    <!-- Preset Selection & Audition Bar (Until the "Active Preset Tab" button) -->
-    <section class="single-nav-panel" id="presetListNavWrap" style="margin-bottom:6px;">
-      <div class="single-nav-left">
-        <button class="btn" onclick="selectPreviousPreset()" title="Previous Preset (Left Arrow)">◀ Prev</button>
-        
-        <select class="preset-dropdown-picker" id="presetListPicker" onchange="selectPresetByNum(parseInt(this.value, 10))">
-          <!-- Populated via JavaScript -->
-        </select>
-        
-        <button class="btn" onclick="selectNextPreset()" title="Next Preset (Right Arrow)">Next ▶</button>
-      </div>
+      <!-- Preset Selection & Audition Bar (Until the "Active Preset Tab" button) -->
+      <section class="single-nav-panel" id="presetListNavWrap" style="margin-bottom:6px;">
+        <div class="single-nav-left">
+          <button class="btn" onclick="selectPreviousPreset()" title="Previous Preset (Left Arrow)">◀ Prev</button>
 
-      <div class="bank-quick-pills" id="presetListBankPills">
-        <!-- Populated via JavaScript -->
-      </div>
+          <select class="preset-dropdown-picker" id="presetListPicker"
+            onchange="selectPresetByNum(parseInt(this.value, 10))">
+            <!-- Populated via JavaScript -->
+          </select>
 
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button id="btnAuditionPresetList" class="btn-primary" onclick="auditionCurrentFromList()" style="padding:7px 16px;">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          <span id="lblAuditionPresetList">Audition Rig</span>
-        </button>
-        <button class="btn" onclick="switchMainTab('active-preset')" title="Switch to Active Preset tab" style="padding:7px 14px;background:#172235;border-color:var(--kemper-cyan);color:#fff;">
-          Active Preset Tab ➔
-        </button>
-      </div>
-    </section>
+          <button class="btn" onclick="selectNextPreset()" title="Next Preset (Right Arrow)">Next ▶</button>
 
-    <!-- Preset Explorer Filter Row -->
-    <section class="explorer-toolbar">
-      <div class="filter-group">
-        <div class="search-box">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="txtSearch" placeholder="Filter by rig, amp, author..." oninput="onFilterChanged()">
+          <button class="btn" onclick="queryCurrentPresetDetails()" title="Query all details from Kemper for this preset" style="padding:7px 14px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:4px;">
+              <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+            </svg>
+            Query Details
+          </button>
         </div>
 
-        <div class="chip active" onclick="setToneFilter('all', this)">All</div>
-        <div class="chip" onclick="setToneFilter('cln', this)">CLN</div>
-        <div class="chip" onclick="setToneFilter('ucl', this)">UCL</div>
-        <div class="chip" onclick="setToneFilter('drv', this)">DRV</div>
-        <div class="chip" onclick="setToneFilter('hig', this)">HIG</div>
-      </div>
+        <div class="bank-quick-pills" id="presetListBankPills">
+          <!-- Populated via JavaScript -->
+        </div>
+      </section>
 
-      <!-- View Switchers -->
-      <div class="view-toggles">
-        <button id="btnViewBank" class="btn active" onclick="setViewMode('bank')" title="10-Bank Grouped View">Banks</button>
-        <button id="btnViewGrid" class="btn" onclick="setViewMode('grid')" title="Flat Card Grid">Grid</button>
-        <button id="btnViewTable" class="btn" onclick="setViewMode('table')" title="Data Table">Table</button>
-        <button id="btnViewSetlist" class="btn" onclick="setViewMode('setlist')" title="Gig Cheat Sheet">Cheat Sheet</button>
-      </div>
-    </section>
+      <!-- Preset Explorer Filter Row -->
+      <section class="explorer-toolbar">
+        <div class="filter-group">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="txtSearch" placeholder="Filter by rig, amp, author..." oninput="onFilterChanged()">
+          </div>
 
-    <!-- Dynamic Presets View Content Container (Banks / Grid / Table / Setlist) -->
-    <section class="view-content" id="viewContainer">
-      <!-- Populated via JavaScript -->
-    </section>
+          <div class="chip active" onclick="setToneFilter('all', this)">All</div>
+          <div class="chip" onclick="setToneFilter('cln', this)">CLN</div>
+          <div class="chip" onclick="setToneFilter('ucl', this)">UCL</div>
+          <div class="chip" onclick="setToneFilter('drv', this)">DRV</div>
+          <div class="chip" onclick="setToneFilter('hig', this)">HIG</div>
+        </div>
+
+        <!-- View Switchers -->
+        <div class="view-toggles">
+          <button id="btnViewBank" class="btn active" onclick="setViewMode('bank')"
+            title="10-Bank Grouped View">Banks</button>
+          <button id="btnViewGrid" class="btn" onclick="setViewMode('grid')" title="Flat Card Grid">Grid</button>
+          <button id="btnViewTable" class="btn" onclick="setViewMode('table')" title="Data Table">Table</button>
+          <button id="btnViewSetlist" class="btn" onclick="setViewMode('setlist')" title="Gig Cheat Sheet">Cheat
+            Sheet</button>
+        </div>
+      </section>
+
+      <!-- Dynamic Presets View Content Container (Banks / Grid / Table / Setlist) -->
+      <section class="view-content" id="viewContainer">
+        <!-- Populated via JavaScript -->
+      </section>
 
     </div>
 
@@ -158,20 +160,25 @@
     <!-- ══════════════ TAB 3: TUNER ══════════════ -->
     <div class="tab-panel" id="tabPanel_tuner">
       <div class="tuner-card">
-        <div style="display:flex;justify-content:space-between;width:100%;align-items:center;border-bottom:1px solid var(--border);padding-bottom:14px;">
+        <div
+          style="display:flex;justify-content:space-between;width:100%;align-items:center;border-bottom:1px solid var(--border);padding-bottom:14px;">
           <div>
             <div style="font-size:18px;font-weight:800;color:#fff;">Kemper Chromatic Tuner</div>
             <div style="font-size:12px;color:var(--fg-muted);">Hardware Tuner Remote (MIDI CC# 31)</div>
           </div>
-          <button id="btnTunerToggle" class="btn-primary" onclick="toggleTunerMode()" style="padding:8px 20px;font-size:13px;">
+          <button id="btnTunerToggle" class="btn-primary" onclick="toggleTunerMode()"
+            style="padding:8px 20px;font-size:13px;">
             Engage Tuner
           </button>
         </div>
 
-        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;" id="tunerDisplayWrap">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;"
+          id="tunerDisplayWrap">
           <div class="tuner-note-display" id="tunerNote">–</div>
           <div class="tuner-cents-display" id="tunerCents">Tuner Off</div>
-          <div style="font-size:12px;font-weight:700;color:var(--kemper-cyan);letter-spacing:0.1em;text-transform:uppercase;" id="tunerStatus">
+          <div
+            style="font-size:12px;font-weight:700;color:var(--kemper-cyan);letter-spacing:0.1em;text-transform:uppercase;"
+            id="tunerStatus">
             Ready (Audio Passing)
           </div>
         </div>
@@ -188,11 +195,13 @@
           </div>
         </div>
 
-        <div style="background:#090d15;border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--fg-muted);">
+        <div
+          style="background:#090d15;border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--fg-muted);">
           <div style="display:flex;gap:10px;align-items:center;text-align:left;flex:1;min-width:240px;">
             <span style="font-size:18px;">💡</span>
             <span>
-              Transmits MIDI CC# 31 &amp; SysEx tuner beacon to read live pitch/cents directly from your Kemper Player (follows hardware footswitch too).
+              Transmits MIDI CC# 31 &amp; SysEx tuner beacon to read live pitch/cents directly from your Kemper Player
+              (follows hardware footswitch too).
             </span>
           </div>
           <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg-muted);">
@@ -274,7 +283,8 @@
           style="justify-content: space-between; border-top: 1px solid var(--border); padding-top: 12px;">
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <button id="btnStartScan" class="btn-primary" onclick="startExtraction('names')"
-              style="font-size: 14px; padding: 8px 18px;" title="Fast scan: captures preset names only across selected range">
+              style="font-size: 14px; padding: 8px 18px;"
+              title="Fast scan: captures preset names only across selected range">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M8 5v14l11-7z" />
               </svg>
@@ -282,17 +292,20 @@
             </button>
 
             <button id="btnStartScanDetails" class="btn-cyan" onclick="startDetailsExtraction()"
-              style="font-size: 14px; padding: 8px 18px;" title="Full scan: queries amp, cabinet, gain, EQs, stomps and effects for all presets in selected range">
+              style="font-size: 14px; padding: 8px 18px;"
+              title="Full scan: queries amp, cabinet, gain, EQs, stomps and effects for all presets in selected range">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/>
+                <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z" />
               </svg>
               Scan Preset Details
             </button>
 
             <button id="btnQueryCurrentPreset" class="btn" onclick="queryCurrentPresetDetails()"
-              style="font-size: 14px; padding: 8px 18px;" title="Query all details (amp, cab, gain, EQ, stomps) for the currently active preset">
+              style="font-size: 14px; padding: 8px 18px;"
+              title="Query all details (amp, cab, gain, EQ, stomps) for the currently active preset">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+                <path
+                  d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
               </svg>
               Query Current Preset Details
             </button>
@@ -392,10 +405,12 @@
             <button onclick="openSetlistPrint()" title="Printable Setlist / Cheat Sheet">
               Print Sheet
             </button>
-            <button onclick="document.getElementById('fileImportJson').click()" title="Load presets from JSON or Rig Manager CSV file">
+            <button onclick="document.getElementById('fileImportJson').click()"
+              title="Load presets from JSON or Rig Manager CSV file">
               Import (JSON / CSV)
             </button>
-            <input type="file" id="fileImportJson" accept=".json,.csv" style="display:none;" onchange="importFromFile(event)">
+            <input type="file" id="fileImportJson" accept=".json,.csv" style="display:none;"
+              onchange="importFromFile(event)">
           </div>
         </div>
       </section>
@@ -403,8 +418,10 @@
       <section class="etc-section">
         <div class="etc-header">
           <div>
-            <h2 style="font-size:16px;font-weight:800;color:#fff;margin:0;">Kemper SysEx &amp; MIDI Diagnostic Monitor</h2>
-            <span style="font-size:12px;color:var(--fg-muted);">Live bidirectional MIDI traffic and protocol analysis</span>
+            <h2 style="font-size:16px;font-weight:800;color:#fff;margin:0;">Kemper SysEx &amp; MIDI Diagnostic Monitor
+            </h2>
+            <span style="font-size:12px;color:var(--fg-muted);">Live bidirectional MIDI traffic and protocol
+              analysis</span>
           </div>
           <div style="display:flex;gap:8px;">
             <button class="btn" onclick="clearDiagLog()">Clear Log</button>
@@ -424,16 +441,22 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;">
         <div class="metric-card" style="text-align:left;gap:8px;">
           <span class="metric-lbl">Local Storage Cache</span>
-          <div style="font-size:13px;color:var(--fg);">Presets and effect configurations are automatically saved in browser local storage.</div>
-          <button class="btn-danger" onclick="clearLocalCache()" style="align-self:flex-start;margin-top:6px;padding:6px 14px;font-size:12px;">Reset Cache &amp; Reload</button>
+          <div style="font-size:13px;color:var(--fg);">Presets and effect configurations are automatically saved in
+            browser local storage.</div>
+          <button class="btn-danger" onclick="clearLocalCache()"
+            style="align-self:flex-start;margin-top:6px;padding:6px 14px;font-size:12px;">Reset Cache &amp;
+            Reload</button>
         </div>
 
         <div class="metric-card" style="text-align:left;gap:8px;">
           <span class="metric-lbl">Workspace Backup Tools</span>
-          <div style="font-size:13px;color:var(--fg);">Directly synchronize with or print your setlist cheat sheets.</div>
+          <div style="font-size:13px;color:var(--fg);">Directly synchronize with or print your setlist cheat sheets.
+          </div>
           <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
-            <button class="btn" onclick="openSetlistPrint()" style="padding:6px 12px;font-size:12px;">Print Sheet</button>
-            <button class="btn" onclick="exportToSetlistFormat()" style="padding:6px 12px;font-size:12px;">Copy Setlist JSON</button>
+            <button class="btn" onclick="openSetlistPrint()" style="padding:6px 12px;font-size:12px;">Print
+              Sheet</button>
+            <button class="btn" onclick="exportToSetlistFormat()" style="padding:6px 12px;font-size:12px;">Copy Setlist
+              JSON</button>
           </div>
         </div>
       </div>

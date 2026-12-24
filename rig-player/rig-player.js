@@ -1424,16 +1424,8 @@ function parseKemperParamReply(data) {
 }
 
 // ── Extraction Sequencer (Fast Names Scan & Full Details Scan) ───────────────
-async function startExtraction(mode = 'names') {
-  if (state.isExtracting) return;
-
-  if (!state.inPort || !state.outPort) {
-    alert('Please connect your Kemper Profiler Player MIDI ports first.');
-    return;
-  }
-
-  // Determine Range
-  const rangeVal = $('selPresetRange').value;
+function getSelectedScanRange() {
+  const rangeVal = $('selPresetRange') ? $('selPresetRange').value : '100';
   let startPreset = 1;
   let endPreset = 50;
 
@@ -1443,6 +1435,18 @@ async function startExtraction(mode = 'names') {
   } else {
     endPreset = parseInt(rangeVal, 10) || 50;
   }
+  return { startPreset, endPreset };
+}
+
+async function startExtraction(mode = 'names') {
+  if (state.isExtracting) return;
+
+  if (!state.inPort || !state.outPort) {
+    alert('Please connect your Kemper Profiler Player MIDI ports first.');
+    return;
+  }
+
+  const { startPreset, endPreset } = getSelectedScanRange();
 
   const initialActive = state.selectedPresetNumber || state.activePresetNumber || startPreset;
   state.scanRange = { start: startPreset, end: endPreset };
@@ -2121,14 +2125,6 @@ function updatePresetListPicker() {
   if (pillsContainer) {
     pillsContainer.innerHTML = buildBankSelectorHtml(curBank);
   }
-
-  const isActive = state.activePresetNumber === selectedNum;
-  if (btnAudition) {
-    btnAudition.className = isActive ? 'btn-primary' : 'btn';
-  }
-  if (lblAudition) {
-    lblAudition.textContent = isActive ? 'Active on Kemper' : 'Audition Rig';
-  }
 }
 
 function auditionCurrentFromList() {
@@ -2168,8 +2164,8 @@ function getTunerNow() {
 
 function isTunerParam(page, param) {
   return (page === 0x7F && param === 0x7E) ||
-         (page === 0x7D && param === 0x54) ||
-         (page === 0x7C && (param === 0x51 || param === 0x0F));
+    (page === 0x7D && param === 0x54) ||
+    (page === 0x7C && (param === 0x51 || param === 0x0F));
 }
 
 function sendTunerBeacon() {
@@ -2926,23 +2922,17 @@ function renderSinglePresetView(container, presets) {
           </select>
           
           <button class="btn" onclick="selectNextPreset()" title="Next Preset (Right Arrow)">Next ▶</button>
-        </div>
 
-        <div class="bank-quick-pills">
-          ${bankPillsHtml}
-        </div>
-
-        <div style="display:flex;gap:8px;align-items:center;">
           <button class="btn" onclick="queryCurrentPresetDetails()" title="Query all details from Kemper for this preset" style="padding:7px 14px;">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:4px;">
               <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
             </svg>
-            Query Preset Details
+            Query Details
           </button>
-          <button class="${isActive ? 'btn-primary' : 'btn'}" onclick="auditionPreset(${p.num})" style="padding:7px 16px;">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            ${isActive ? 'Active on Kemper' : 'Audition Rig'}
-          </button>
+        </div>
+
+        <div class="bank-quick-pills">
+          ${bankPillsHtml}
         </div>
       </div>
 
@@ -2975,12 +2965,6 @@ function renderSinglePresetView(container, presets) {
             <span class="metric-val" id="heroAmpVolVal">${ampVol > 0 ? '+' : ''}${ampVol.toFixed(1)} <span style="font-size:12px;">dB</span></span>
             <span class="metric-sub" id="heroRigVolSub">Rig: ${rigVol > 0 ? '+' : ''}${rigVol} dB</span>
           </div>
-          <button class="btn" onclick="queryCurrentPresetDetails()" title="Query all details from Kemper for this preset" style="align-self:center;margin-left:4px;padding:8px 12px;font-size:12px;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:4px;">
-              <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
-            </svg>
-            Query Details
-          </button>
         </div>
       </div>
 
@@ -3264,7 +3248,7 @@ function renderPresetCardHtml(p) {
   return `
     <div class="preset-card ${isActive ? 'active-kemper' : ''} ${p.isEmpty ? 'empty-rig' : ''}" 
          id="card-preset-${p.num}"
-         onclick="openSinglePresetView(${p.num})">
+         onclick="auditionPreset(${p.num})">
       
       <div class="preset-card-top">
         <div class="preset-idx-group">
@@ -3310,9 +3294,8 @@ function renderPresetCardHtml(p) {
       <div class="preset-card-footer" onclick="event.stopPropagation()">
         <span style="font-size:11px;color:var(--fg-dim);">PC #${p.num - 1}</span>
         <div style="display:flex;gap:6px;">
-          <button class="btn-audition" onclick="auditionPreset(${p.num})">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            Audition
+          <button class="btn-audition" onclick="openSinglePresetView(${p.num})">
+            Details
           </button>
         </div>
       </div>
@@ -3332,7 +3315,7 @@ function renderTableView(container, presets) {
     const pres = p.pres !== null && p.pres !== undefined ? (p.pres > 0 ? '+' : '') + p.pres : '—';
 
     return `
-      <tr onclick="openSinglePresetView(${p.num})" style="cursor:pointer;" title="Click to view rig & toggle effect stomps">
+      <tr onclick="auditionPreset(${p.num})" style="cursor:pointer;" title="Click to switch preset on Kemper">
         <td style="font-family:var(--font-mono);font-weight:700;">#${p.num}</td>
         <td style="font-weight:600;color:#fff;">${escapeHtml(p.name || '')}</td>
         <td>${escapeHtml(p.amp || '—')}</td>
@@ -3342,7 +3325,7 @@ function renderTableView(container, presets) {
         <td style="font-family:var(--font-mono);color:var(--fg-muted);">${bass} / ${mid} / ${treb} / ${pres}</td>
         <td onclick="event.stopPropagation()">
           <div style="display:flex;gap:4px;">
-            <button class="btn-audition" style="padding:2px 8px;" onclick="auditionPreset(${p.num})">Play</button>
+            <button class="btn-audition" style="padding:2px 8px;" onclick="openSinglePresetView(${p.num})">Details</button>
           </div>
         </td>
       </tr>
@@ -3361,7 +3344,7 @@ function renderTableView(container, presets) {
             <th>Amp Vol</th>
             <th>Rig Vol</th>
             <th>B / M / T / P</th>
-            <th>Audition</th>
+            <th>Details</th>
           </tr>
         </thead>
         <tbody>
