@@ -513,6 +513,7 @@
       border-radius: var(--radius-lg);
       overflow: hidden;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+      scroll-margin-top: 64px;
     }
 
     .bank-header {
@@ -793,6 +794,41 @@
       padding-top: 4px;
       border-top: 1px solid rgba(255, 255, 255, 0.05);
     }
+
+    .footer-gain {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .footer-gain-label {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--fg-dim);
+      white-space: nowrap;
+    }
+
+    .footer-gain-bar {
+      flex: 1;
+      max-width: 72px;
+      height: 5px;
+      background: #1e283b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .footer-gain-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: #3b82f6;
+    }
+
+    .footer-gain-fill.ucl { background: #f59e0b; }
+    .footer-gain-fill.drv { background: #ef4444; }
+    .footer-gain-fill.hig { background: #a855f7; }
 
     .btn-audition {
       font-size: 11px;
@@ -2387,12 +2423,23 @@
       }
 
       header,
+      .main-tabs-bar,
       .control-panel,
+      .single-nav-panel,
       .explorer-toolbar,
+      .progress-wrap,
+      .metrics-bar,
+      .etc-section,
       .diag-drawer,
+      .modal-backdrop,
       button,
       .btn {
         display: none !important;
+      }
+
+      main {
+        padding: 0 !important;
+        margin: 0 !important;
       }
 
       .view-content {
@@ -2605,6 +2652,80 @@
       font-size: 12px;
       font-family: var(--font-mono);
       color: var(--fg-dim);
+    }
+
+    /* Effect Buttons I-IIII (CC #75-78) */
+    .fx-buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .fx-macro-btn {
+      background: #0b111c;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .fx-macro-btn:hover {
+      border-color: var(--kemper-cyan);
+    }
+
+    .fx-macro-btn.is-on {
+      background: rgba(0, 230, 118, 0.12);
+      border-color: var(--kemper-green);
+      box-shadow: 0 0 12px rgba(0, 230, 118, 0.18);
+    }
+
+    .fx-macro-btn.is-empty {
+      opacity: 0.65;
+    }
+
+    .fx-macro-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--fg-dim);
+      font-family: var(--font-mono);
+    }
+
+    .fx-macro-edit {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--fg-muted);
+      border-radius: 4px;
+      padding: 0 5px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .fx-macro-edit:hover {
+      color: #fff;
+      border-color: var(--kemper-cyan);
+    }
+
+    .fx-macro-label {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      font-family: var(--font-mono);
+    }
+
+    .fx-macro-state {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--fg-dim);
+    }
+
+    .fx-macro-btn.is-on .fx-macro-state {
+      color: var(--kemper-green);
     }
 
     /* Etc Section */

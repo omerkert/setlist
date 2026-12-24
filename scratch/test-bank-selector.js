@@ -130,7 +130,7 @@ if (!p66 || p66.bank !== 14) {
   process.exit(1);
 }
 const htmlAfterPreset = elements.presetListBankPills.innerHTML;
-if (!htmlAfterPreset.includes('B14') || !htmlAfterPreset.includes('bank-pill active" onclick="selectPresetByNum(66)')) {
+if (!htmlAfterPreset.includes('B14') || !htmlAfterPreset.includes('bank-pill active" onclick="selectBankOnly(14)')) {
   console.error('FAIL: B14 is not active in presetListBankPills');
   process.exit(1);
 }
@@ -139,7 +139,7 @@ console.log('PASS: Selecting preset in Bank 14 automatically set tier to 11–20
 console.log('\n--- Test 4: Switching back to Bank 1 ---');
 selectPresetByNum(1);
 const htmlAfterBank1 = elements.presetListBankPills.innerHTML;
-if (!htmlAfterBank1.includes('B1') || !htmlAfterBank1.includes('bank-pill active" onclick="selectPresetByNum(1)')) {
+if (!htmlAfterBank1.includes('B1') || !htmlAfterBank1.includes('bank-pill active" onclick="selectBankOnly(1)')) {
   console.error('FAIL: B1 is not active in presetListBankPills');
   process.exit(1);
 }
@@ -166,7 +166,7 @@ if (!htmlTier21.match(/>\s*B21\s*</) || !htmlTier21.match(/>\s*B30\s*</)) {
 }
 selectPresetByNum(201); // Bank 41, Slot 1
 const htmlAfterB41 = elements.presetListBankPills.innerHTML;
-if (!htmlAfterB41.includes('B41') || !htmlAfterB41.includes('bank-pill active" onclick="selectPresetByNum(201)')) {
+if (!htmlAfterB41.includes('B41') || !htmlAfterB41.includes('bank-pill active" onclick="selectBankOnly(41)')) {
   console.error('FAIL: Selecting preset 201 should auto-align to Tier 41–50 and activate B41');
   process.exit(1);
 }
@@ -185,10 +185,26 @@ if (!htmlTier91.match(/>\s*B91\s*</) || !htmlTier91.match(/>\s*B100\s*</)) {
 }
 selectPresetByNum(376); // Bank 76, Slot 1
 const htmlAfterB76 = elements.presetListBankPills.innerHTML;
-if (!htmlAfterB76.includes('B76') || !htmlAfterB76.includes('bank-pill active" onclick="selectPresetByNum(376)')) {
+if (!htmlAfterB76.includes('B76') || !htmlAfterB76.includes('bank-pill active" onclick="selectBankOnly(76)')) {
   console.error('FAIL: Selecting preset 376 should auto-align to Tier 71–80 and activate B76');
   process.exit(1);
 }
 console.log('PASS: Tiers 51–100 and auto-alignment work!');
+
+console.log('\n--- Test 8: selectBankOnly scrolls to bank without changing preset ---');
+state.activePresetNumber = 1;
+state.selectedPresetNumber = 1;
+let scrolledTo = null;
+elements['bank-section-14'] = { scrollIntoView: (opts) => { scrolledTo = 'bank-section-14'; } };
+selectBankOnly(14);
+if (state.activePresetNumber !== 1 || state.selectedPresetNumber !== 1) {
+  console.error('FAIL: selectBankOnly must NOT change active/selected preset');
+  process.exit(1);
+}
+if (scrolledTo !== 'bank-section-14') {
+  console.error('FAIL: selectBankOnly must scroll to bank-section-14');
+  process.exit(1);
+}
+console.log('PASS: selectBankOnly scrolls to bank row without changing active preset!');
 
 console.log('\nALL TESTS PASSED! 🎉');

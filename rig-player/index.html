@@ -19,7 +19,7 @@
           <div class="kemper-logo-led" id="topLed"></div>
           <div>
             <div class="brand-title">Rig Player</div>
-            <div class="brand-subtitle">Live Playing & Preset Controller</div>
+            <div class="brand-subtitle">Live Playing & Rig Controller</div>
           </div>
         </div>
       </div>
@@ -64,7 +64,7 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
         </svg>
-        2. Active Preset
+        2. Active Rig
         <span class="tab-badge" id="tabBadgeActiveRig">—</span>
       </button>
 
@@ -104,9 +104,12 @@
 
           <button class="btn" onclick="selectNextPreset()" title="Next Preset (Right Arrow)">Next ▶</button>
 
-          <button class="btn" onclick="queryCurrentPresetDetails()" title="Query all details from Kemper for this preset" style="padding:7px 14px;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:4px;">
-              <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+          <button class="btn" onclick="queryCurrentPresetDetails()"
+            title="Query all details from Kemper for this preset" style="padding:7px 14px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"
+              style="vertical-align:-2px;margin-right:4px;">
+              <path
+                d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
             </svg>
             Query Details
           </button>

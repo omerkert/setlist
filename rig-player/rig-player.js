@@ -744,6 +744,22 @@ function ensurePresetEffects(p) {
       on: isHighGain
     };
   }
+
+  // 4. Per-rig Effect Buttons I-IIII (CC #75..78)
+  if (!Array.isArray(p.effectButtons) || p.effectButtons.length !== 4) {
+    p.effectButtons = [
+      { label: 'FX1', on: false, cc: 75 },
+      { label: 'FX2', on: false, cc: 76 },
+      { label: 'FX3', on: false, cc: 77 },
+      { label: 'FX4', on: false, cc: 78 }
+    ];
+  } else {
+    p.effectButtons = p.effectButtons.map((b, idx) => ({
+      label: (b && b.label !== undefined) ? String(b.label) : `FX${idx + 1}`,
+      on: Boolean(b && b.on),
+      cc: 75 + idx
+    }));
+  }
 }
 
 // ── Application State ────────────────────────────────────────────────────────
@@ -2029,9 +2045,33 @@ function setBankTier(startBank) {
   updateBankSelectorsOnly();
 }
 
-function updateBankSelectorsOnly() {
+function selectBankOnly(bankNum) {
+  const b = Math.max(1, parseInt(bankNum, 10) || 1);
+  currentBankTierStart = Math.min(91, Math.floor((b - 1) / 10) * 10 + 1);
+
+  if (state.currentMainTab !== 'preset-list') {
+    switchMainTab('preset-list');
+  }
+  if (state.viewMode !== 'bank') {
+    state.viewMode = 'bank';
+    ['Bank', 'Grid', 'Table', 'Setlist'].forEach(m => {
+      const btn = $(`btnView${m}`);
+      if (btn) btn.classList.toggle('active', m.toLowerCase() === 'bank');
+    });
+    renderPresetsView();
+  }
+
+  updateBankSelectorsOnly(b);
+
+  const target = $(`bank-section-${b}`);
+  if (target && typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function updateBankSelectorsOnly(overrideBank) {
   const p = state.presets[state.selectedPresetNumber || 1];
-  const curBank = p ? (p.bank || Math.ceil(p.num / 5)) : 1;
+  const curBank = overrideBank || (p ? (p.bank || Math.ceil(p.num / 5)) : 1);
 
   const p1Container = $('presetListBankPills');
   if (p1Container) {
@@ -2076,7 +2116,7 @@ function buildBankSelectorHtml(activeBank) {
   let rowHtml = '';
   for (let b = rowStart; b <= rowEnd; b++) {
     rowHtml += `
-          <div class="bank-pill ${activeBank === b ? 'active' : ''}" onclick="selectPresetByNum(${(b - 1) * 5 + 1})" title="Bank ${b} (Slots ${(b - 1) * 5 + 1}–${b * 5})">
+          <div class="bank-pill ${activeBank === b ? 'active' : ''}" onclick="selectBankOnly(${b})" title="Scroll to Bank ${b} (Slots ${(b - 1) * 5 + 1}–${b * 5})">
             B${b}
           </div>
         `;
@@ -2117,7 +2157,7 @@ function updatePresetListPicker() {
   if (picker) {
     picker.innerHTML = allAvailable.map(x => `
           <option value="${x.num}" ${x.num === selectedNum ? 'selected' : ''}>
-            #${String(x.num).padStart(2, '0')}: ${escapeHtml(x.name || `Preset #${x.num}`)} (B${x.bank || Math.ceil(x.num / 5)}-S${x.slot || (((x.num - 1) % 5) + 1)})
+            ${String(x.num).padStart(3, '0')}: ${escapeHtml(x.name || `Preset #${x.num}`)} (B${x.bank || Math.ceil(x.num / 5)}#${x.slot || (((x.num - 1) % 5) + 1)})
           </option>
         `).join('');
   }
@@ -2509,6 +2549,66 @@ function selectNextPreset() {
   selectPresetByNum(list[nextIdx].num);
 }
 
+function toggleEffectButton(presetNum, idx) {
+  const p = state.presets[presetNum];
+  if (!p) return;
+  ensurePresetEffects(p);
+  const btn = p.effectButtons[idx];
+  if (!btn) return;
+
+  btn.on = !btn.on;
+  const ccVal = btn.on ? 127 : 0;
+  sendMidiCC(btn.cc, ccVal);
+
+  const el = $(`fx-macro-${presetNum}-${idx}`);
+  if (el) {
+    el.classList.toggle('is-on', btn.on);
+    const badge = el.querySelector('.fx-macro-state');
+    if (badge) badge.textContent = btn.on ? 'ON' : 'OFF';
+  }
+  scheduleSavePresets();
+  addDiag('TX', `Effect Button ${['I', 'II', 'III', 'IIII'][idx]} (${btn.label || 'Empty'}) → ${btn.on ? 'ON' : 'OFF'} [CC #${btn.cc} = ${ccVal}]`);
+}
+
+function renameEffectButton(presetNum, idx, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const p = state.presets[presetNum];
+  if (!p) return;
+  ensurePresetEffects(p);
+  const btn = p.effectButtons[idx];
+  if (!btn) return;
+
+  const roman = ['I', 'II', 'III', 'IIII'][idx];
+  const next = prompt(`Label for Effect Button ${roman} (CC #${btn.cc}) on "${p.name}":`, btn.label);
+  if (next === null) return;
+  btn.label = next.trim();
+  scheduleSavePresets();
+  const wrap = $(`fx-macro-grid-${presetNum}`);
+  if (wrap) {
+    wrap.innerHTML = renderEffectButtonsHtml(p);
+  }
+}
+
+function renderEffectButtonsHtml(p) {
+  const romans = ['I', 'II', 'III', 'IIII'];
+  return (p.effectButtons || []).map((b, idx) => {
+    const labelText = b.label ? escapeHtml(b.label) : '(Unused)';
+    return `
+      <div class="fx-macro-btn ${b.on ? 'is-on' : ''} ${b.label ? '' : 'is-empty'}"
+           id="fx-macro-${p.num}-${idx}"
+           onclick="toggleEffectButton(${p.num}, ${idx})"
+           title="Click to toggle Effect Button ${romans[idx]} (CC #${b.cc})">
+        <div class="fx-macro-top">
+          <span class="fx-macro-roman">Btn ${romans[idx]} • CC${b.cc}</span>
+          <button type="button" class="fx-macro-edit" onclick="renameEffectButton(${p.num}, ${idx}, event)" title="Rename Effect Button ${romans[idx]}">✎</button>
+        </div>
+        <div class="fx-macro-label">${labelText}</div>
+        <div class="fx-macro-state">${b.on ? 'ON' : 'OFF'}</div>
+      </div>
+    `;
+  }).join('');
+}
+
 function toggleEffect(presetNum, slotKey) {
   const p = state.presets[presetNum];
   if (!p) return;
@@ -2871,7 +2971,7 @@ function renderSinglePresetView(container, presets) {
   const allAvailable = state.presets.filter(x => x !== undefined && x !== null);
   const optionsHtml = allAvailable.map(x => `
     <option value="${x.num}" ${x.num === p.num ? 'selected' : ''}>
-      #${String(x.num).padStart(2, '0')}: ${escapeHtml(x.name || `Preset #${x.num}`)} (B${x.bank || Math.ceil(x.num / 5)}-S${x.slot || (((x.num - 1) % 5) + 1)})
+      ${String(x.num).padStart(3, '0')}: ${escapeHtml(x.name || `Preset #${x.num}`)} (B${x.bank || Math.ceil(x.num / 5)}#${x.slot || (((x.num - 1) % 5) + 1)})
     </option>
   `).join('');
 
@@ -2970,6 +3070,20 @@ function renderSinglePresetView(container, presets) {
 
       <!-- Effects Pedalboard Section -->
       <div class="pedalboard-container">
+        <!-- 0. EFFECT BUTTONS I–IIII (CC #75–78) -->
+        <div class="fixed-fx-section">
+          <div class="fixed-fx-header">
+            <div class="fixed-fx-title">
+              <span>Effect Buttons (I – IIII • MIDI CC #75–78)</span>
+              <span class="fixed-fx-pill">Per-Rig Labels</span>
+            </div>
+            <span style="font-size:11px;color:var(--fg-dim);">Click to toggle CC #75–78 • Click ✎ to label per rig (saved &amp; exported to kp.json)</span>
+          </div>
+          <div class="fx-buttons-grid" id="fx-macro-grid-${p.num}">
+            ${renderEffectButtonsHtml(p)}
+          </div>
+        </div>
+
         <!-- 1. FIXED PRE-EFFECTS (6 FIXED BLOCKS) -->
         <div class="fixed-fx-section">
           <div class="fixed-fx-header">
@@ -3204,7 +3318,7 @@ function renderBankView(container, presets) {
   bankKeys.forEach(bankNum => {
     const rigs = banksMap[bankNum];
     html += `
-      <div class="bank-section">
+      <div class="bank-section" id="bank-section-${bankNum}">
         <div class="bank-header">
           <div class="bank-title-group">
             <span class="bank-badge">Bank ${bankNum}</span>
@@ -3235,11 +3349,8 @@ function renderPresetCardHtml(p) {
   const isActive = state.activePresetNumber === p.num;
   const isScanning = state.isExtracting && state.currentScanIndex === p.num;
   const gain = p.gain !== null && p.gain !== undefined ? p.gain : 3.5;
-  const { toneClass, toneLabel } = getGainToneTag(gain);
-
-  const gainPct = Math.min(100, Math.round((gain / 10) * 100));
-  const ampVol = p.ampVol !== null && p.ampVol !== undefined ? (p.ampVol > 0 ? '+' : '') + p.ampVol + ' dB' : '0.0 dB';
-  const rigVol = p.rigVol !== null && p.rigVol !== undefined ? (p.rigVol > 0 ? '+' : '') + p.rigVol + ' dB' : '0.0 dB';
+  const { key: toneKey, toneClass, toneLabel } = getGainToneTag(gain);
+  const gainPct = Math.min(100, Math.max(0, Math.round((gain / 10) * 100)));
 
   const bankNum = p.bank || Math.ceil(p.num / 5);
   const slotNum = p.slot || ((p.num - 1) % 5) + 1;
@@ -3252,8 +3363,8 @@ function renderPresetCardHtml(p) {
       
       <div class="preset-card-top">
         <div class="preset-idx-group">
-          <span class="preset-num">#${p.num}</span>
-          <span class="preset-slot">B${bankNum}-S${slotNum}</span>
+          <span class="preset-num">${String(p.num).padStart(3, '0')}</span>
+          <span class="preset-slot">B${bankNum}#${slotNum}</span>
         </div>
         ${presetLedHtml}
         <span class="tone-badge ${toneClass}">${toneLabel}</span>
@@ -3268,31 +3379,13 @@ function renderPresetCardHtml(p) {
         </div>
       </div>
 
-      <!-- Mini Tone Gauges -->
-      <div class="preset-meters">
-        <div class="mini-meter">
-          <div class="mini-meter-head">
-            <span>Gain</span>
-            <span class="mini-meter-val">${gain.toFixed(1)}</span>
-          </div>
-          <div class="mini-bar">
-            <div class="mini-bar-fill ${gain >= 5.5 ? 'amber' : ''}" style="width: ${gainPct}%"></div>
-          </div>
-        </div>
-
-        <div class="mini-meter">
-          <div class="mini-meter-head">
-            <span>Amp Vol</span>
-            <span class="mini-meter-val">${ampVol}</span>
-          </div>
-          <div class="mini-bar">
-            <div class="mini-bar-fill cyan" style="width: 50%"></div>
-          </div>
-        </div>
-      </div>
-
       <div class="preset-card-footer" onclick="event.stopPropagation()">
-        <span style="font-size:11px;color:var(--fg-dim);">PC #${p.num - 1}</span>
+        <div class="footer-gain" title="Amp Gain: ${gain.toFixed(1)} / 10">
+          <span class="footer-gain-label">G ${gain.toFixed(1)}</span>
+          <div class="footer-gain-bar">
+            <div class="footer-gain-fill ${toneKey}" style="width: ${gainPct}%"></div>
+          </div>
+        </div>
         <div style="display:flex;gap:6px;">
           <button class="btn-audition" onclick="openSinglePresetView(${p.num})">
             Details
@@ -3691,12 +3784,14 @@ function buildKpPresetsExport(presetsInput) {
     }
 
     const fx = p.effects;
-    const fxRow1 = [
-      { 'PRE-BST': (p.fixedPre && p.fixedPre.pureBoost && p.fixedPre.pureBoost.on) ? 1 : 0 },
-      { 'PST-BST': 0 },
-      { 'CHR': (p.fixedPre && p.fixedPre.vintageChorus && p.fixedPre.vintageChorus.on) ? 1 : 0 },
-      { 'DLY': 0 }
-    ];
+    const fxRow1 = (Array.isArray(p.effectButtons) && p.effectButtons.length === 4)
+      ? p.effectButtons.map(b => ({ [b.label || '']: b.on ? 1 : 0 }))
+      : [
+          { 'FX1': 0 },
+          { 'FX2': 0 },
+          { 'FX3': 0 },
+          { 'FX4': 0 }
+        ];
     const fxRow2 = ['a', 'b', 'c', 'd', 'x', 'mod', 'dly', 'rev'].map(k => {
       const slotFx = fx[k];
       const code = getSetlistEffectShortCode(slotFx);
@@ -3954,9 +4049,16 @@ async function loadFromWorkspaceSetlistJson() {
         });
       }
 
-      // Map fixed effects from Setlist.json row 1
+      // Map Effect Buttons I-IIII (and legacy fixed effects) from kp.json row 1
       if (Array.isArray(rawP.effects) && rawP.effects[0] && Array.isArray(rawP.effects[0])) {
         const row1 = rawP.effects[0];
+        for (let i = 0; i < 4; i++) {
+          if (row1[i]) {
+            const k = Object.keys(row1[i])[0] || '';
+            const val = row1[i][k] === 1;
+            p.effectButtons[i] = { label: k, on: val, cc: 75 + i };
+          }
+        }
         row1.forEach(item => {
           const k = Object.keys(item)[0];
           const val = item[k] === 1;
