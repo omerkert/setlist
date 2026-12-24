@@ -1,754 +1,1410 @@
 {
-
   "devices": [
-    { "name" : "Kemper Profiler Player",
-      "id" : "kp",
-      "description": "...",
-      "midi-out-id" : [ "profiler" ],
-      "tuner-cc" : 31,
-      "solo-pgm" : [ "1-3", "5-1", "5-2" ],
-
-      "effects" : [
-        [ 75, 76, 77, 78 ],
-        [ 17, 18, 19, 20, 22, 24, 27, 29 ]
-      ],
-
-      "presets" : [
-        { 
-          "pgm": "1-1", "label": "AC20 CLN CMP",
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ],
-            [ { "CMP": 1 }, { "TRM": 0 }, { "": 0 }, { "": 0 }, { "BST": 0 }, { "PHA": 0 }, { "DLY": 0 }, { "REV": 1 } ]
-          ]
-        },
-
-        { "pgm": "1-2", "label": "AC20 CLN", 
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ],
-            [ { "CMP": 0 }, { "TRM": 0 }, { "": 0 }, { "": 0 }, { "BST": 0 }, { "PHA": 0 }, { "DLY": 0 }, { "REV": 1 } ]
-          ]
-        },
-        { "pgm": "1-3", "label": "AC20 SOLO +5" ,
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "PST-BST": 0 }, { "DLY": 0 } ],
-            [ { "CMP": 1 }, { "DIS": 0 }, { "": 0 }, { "": 0 }, { "BST": 0 }, { "BST": 0 }, { "DLY": 0 }, { "REV": 1 } ]
-          ]
-        },
-        { "pgm": "1-4", "label": "AC20 UCL",
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ],
-            [ { "CMP": 0 }, { "TRM": 0 }, { "": 0 }, { "": 0 }, { "BST": 0 }, { "PHA": 0 }, { "DLY": 0 }, { "REV": 1 } ]
-          ]
-        },
-        { "pgm": "1-5", "label": "AC20 CRU",
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ],
-            [ { "CMP": 0 }, { "DIS": 0 }, { "": 0 }, { "": 0 }, { "BST": 0 }, { "PHA": 0 }, { "DLY": 0 }, { "REV": 1 } ]
-          ]
-        },
-
-        { "pgm": "2-1", "label": "Let me love you",
-          "effects": [
-            [ { "PRE-BST": 0 }, { "": 0 }, { "": 0 }, { "": 0 } ],
-            [ { "CMP": 1 }, { "DIS": 0 }, { "": 0 }, { "": 0 }, { "BST": 0 }, { "PHA": 0 }, { "": 0 }, { "REV": 1 } ]
-          ]
-        },
-        { "pgm": "2-2", "label": "Falling for you (REUSE)" },
-        { "pgm": "2-3", "label": "Don't start now" },
-        { "pgm": "2-4", "label": "Sweet 7 Nation" },
-        { "pgm": "2-5", "label": "Don't know why" },
-
-        { "pgm": "3-1", "label": "The Door" },
-        { "pgm": "3-2", "label": "APT (REUSE)" },
-        { "pgm": "3-3", "label": "Get Lucky" },
-        { "pgm": "3-4", "label": "How will I know" },
-        { "pgm": "3-5", "label": "I love your Smile" },
-
-        { "pgm": "4-1", "label": "CLN CMP REV+" },
-        { "pgm": "4-2", "label": "AC20 CLN CMP REV" },
-        { "pgm": "4-3", "label": "Nothing Compares 2U" },
-        { "pgm": "4-4", "label": "Stand by me" },
-        { "pgm": "4-5", "label": "ACC Fingerpick" },
-
-        { "pgm": "5-1", "label": "AC20 SOLO +3" },
-        { "pgm": "5-2", "label": "AC20 SOLO CLN" },
-        { "pgm": "5-3", "label": "" },
-        { "pgm": "5-4", "label": "" },
-        { "pgm": "5-5", "label": "A Million Times" },
-
-        { "pgm": "9-1", "label": "Morg RCA35 Cleaner" },
-        { "pgm": "9-2", "label": "Morg RCA35 Clean" },
-        { "pgm": "9-3", "label": "3P Black Cln" },
-        { "pgm": "9-4", "label": "Match Lite" },
-        { "pgm": "9-5", "label": "Match Mid OD" },
-
-        { "pgm": "10-1", "label": "72 Marshal 1 2" },
-        { "pgm": "10-2", "label": "" },
-        { "pgm": "10-3", "label": "" },
-        { "pgm": "10-4", "label": "" },
-        { "pgm": "10-5", "label": "" },
-        
-        { "pgm": "11-1", "label": "CLN CMP", "effects": [ [] ] },
-        { "pgm": "11-2", "label": "CLN", "effects": [ [] ] },
-        { "pgm": "11-3", "label": "SOLO", "effects": [ [] ] },
-        { "pgm": "11-4", "label": "UCLN", "effects": [ [] ] },
-        { "pgm": "11-5", "label": "CLN", "effects": [ [] ] },
-
-        { "pgm": "12-1", "label": "Let me love you" },
-        { "pgm": "12-2", "label": "" },
-        { "pgm": "12-3", "label": "" },
-        { "pgm": "12-4", "label": "" },
-        { "pgm": "12-5", "label": "" },
-
-        { "pgm": "13-1", "label": "Let me love you", "effects": [ [] ] },
-        { "pgm": "13-2", "label": "" },
-        { "pgm": "13-3", "label": "" },
-        { "pgm": "13-4", "label": "" },
-        { "pgm": "13-5", "label": "" },
-
-        { "pgm": "14-1", "label": "TODO" },
-        { "pgm": "14-2", "label": "TODO" },
-        { "pgm": "14-3", "label": "TODO" }
-
-      ]
-    },
-
-    {
-      "name" : "GENOME V2",
-      "id" : "gn",
-      "description": "Two notes GENOME V2 Windows Application",
-      "midi-out-id" : [ "GENOME" ],
-      "tuner-cc" : 31,
-      "solo-pgm" : [ "1-3" ],
-
-      "effects" : [
-        [ 75, 76, 77, 78 ]
-      ],
-
-      "presets" : [
-        { 
-          "pgm": "1-1", "label": "CLN CMP",
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ]
-          ]
-        },
-
-        { "pgm": "1-2", "label": "CLN", 
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ]
-          ]
-        },
-        { "pgm": "1-3", "label": "SOLO" ,
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "PST-BST": 0 }, { "DLY": 0 } ]
-          ]
-        },
-        { "pgm": "1-4", "label": "UCL",
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ]
-          ]
-        },
-        { "pgm": "1-5", "label": "CRU",
-          "effects": [
-            [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ]
-          ]
-        },
-
-        { "pgm": "2-1", "label": "Tage wie diese",
-          "effects": [
-            [ { "DLY=>ODR": 0 }, { "": 0 }, { "": 0 }, { "PST-BST": 0 } ]
-          ]
-        },
-        { "pgm": "2-2", "label": "Shut up and Dance" }
-      ]
-    },
-
-    { 
-      "name" : "Valeton GP-150",
-      "id" : "gp",
-      "description": "TODO: effects are currently only switched OFF but not toggled",
-      "midi-out-id" : [ "GP-150 MIDI" ],
-      "tuner-cc" : "60",
-      "solo-pgm" : [ "60", "61", "62" ],
-      "effects" : [
-        [ 49, 51, 55, 56, 57 ]
-      ],
-      "bank-size": 5,
-      "presets" : [
-        { "pgm":  "1", "label": "ACC Taylor" },
-        { "pgm":  "2", "label": "CLN J8" },
-        { "pgm":  "3", "label": "UCL J8" },
-        { "pgm":  "4", "label": "ODR J8",
-          "effects": [
-            [ { "PRE": 0 }, { "DST": 0 }, { "EQ": 0 }, { "MOD": 0 }, { "DLY": 0 } ]
-          ]      
-        },
-        { "pgm":  "5", "label": "SOLO J8" },
-
-        { "pgm":  "6", "label": "CLN A1 REV" },
-        { "pgm":  "7", "label": "CLN A1 Matchl" },
-        { "pgm":  "8", "label": "SOLO Soldano" },
-        { "pgm":  "9", "label": "UCL ST HW" },
-        { "pgm": "10", "label": "ODR ST HW" },
-
-        { "pgm": "11", "label": "Brickwall" },
-        { "pgm": "12", "label": "Tage wie diese" },
-        { "pgm": "13", "label": "Shut up and Dance" },
-        { "pgm": "14", "label": "" },
-        { "pgm": "15", "label": "" },
-
-        { "pgm": "16", "label": "" },
-        { "pgm": "17", "label": "" },
-        { "pgm": "18", "label": "" },
-        { "pgm": "19", "label": "" },
-        { "pgm": "20", "label": "" },
-
-        { "pgm": "21", "label": "" },
-        { "pgm": "22", "label": "" },
-        { "pgm": "23", "label": "" },
-        { "pgm": "24", "label": "" },
-        { "pgm": "25", "label": "" },
-
-        { "pgm": "26", "label": "HIG EV51" },
-        { "pgm": "27", "label": "CLN ST HW" },
-        { "pgm": "28", "label": "UCL ST HW" },
-        { "pgm": "29", "label": "ODR ST HW" },
-        { "pgm": "30", "label": "ODR J9" },
-
-        { "pgm": "31", "label": "CLN ST SO100" },
-        { "pgm": "32", "label": "UCL ST SO100" },
-        { "pgm": "33", "label": "ODR ST SO100" },
-        { "pgm": "34", "label": "HIG ST SO100" },
-        { "pgm": "35", "label": "ODR SO100" },
-
-        { "pgm": "36", "label": "A1 CLN Matchl" },
-        { "pgm": "37", "label": "A1 UCL ARC" },
-        { "pgm": "38", "label": "A1 CLN EV53" },
-        { "pgm": "39", "label": "A1 UCL EV53" },
-        { "pgm": "40", "label": "A1 CLN REV" },
-
-        { "pgm": "41", "label": "" },
-        { "pgm": "42", "label": "" },
-        { "pgm": "43", "label": "" },
-        { "pgm": "44", "label": "" },
-        { "pgm": "45", "label": "SA2 DS CLN" },
-
-        { "pgm": "46", "label": "SA2 DS UCL" },
-        { "pgm": "47", "label": "SA2 DS ODR" },
-        { "pgm": "48", "label": "CLN Funk" },
-        { "pgm": "49", "label": "SOLO J8" },
-        { "pgm": "50", "label": "CLN J8" },
-
-        { "pgm": "51", "label": "UCL J8" },
-        { "pgm": "52", "label": "ODR J8 BPU" },
-        { "pgm": "53", "label": "SOLO J8" },
-        { "pgm": "54", "label": "Don't know why" },
-        { "pgm": "55", "label": "..." },
-
-        { "pgm": "56", "label": "A2 FUNK" },
-        { "pgm": "57", "label": "A2 CLN" },
-        { "pgm": "58", "label": "A2 UCL" },
-        { "pgm": "59", "label": "A2 DRV" },
-        { "pgm": "60", "label": "A2 SOLO +5" },
-
-        { "pgm": "61", "label": "A2 SOLO +3" },
-        { "pgm": "62", "label": "A2 SOLO CLN" },
-        { "pgm": "63", "label": "..." },
-        { "pgm": "64", "label": "Don't know why" },
-        { "pgm": "65", "label": "Don't start now" },
-
-        { "pgm": "66", "label": "Get LUCKY" },
-        { "pgm": "67", "label": "The Door" },
-        { "pgm": "68", "label": "Million Times" }
-
-      ]
-    },
-    { "name" : "Ampero Mini",
-      "id" : "am",
-      "description": "TODO: add CTRL-2 + CTRL-3 via 2nd bank of MVave 1+2 or 1st bank (26-PREV, 27-NEXT, 48-FX1, 49-FX2, 50-AMP, 51-NR, 52-CAB, 53-EQ, 54-FX3, 55-DLY, 56-REV, 57 or 60-TUNER)",
-      "midi-out-id" : [ "Ampero Mini Subdevice" ],
-      "tuner-cc" : "60",
-      "solo-pgm" : [ "1-3" ],
-      "effects" : [
-        [ 48, 49, 53, 54, 55, 56 ]
-      ],
-      "presets" : [
-        { 
-          "pgm": "1-1", "label": "AC20 CLN CMP",
-          "effects": [ [ { "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 } ] ]
-
-        },
-        { "pgm": "1-2", "label": "AC20 CLN" },
-        { "pgm": "1-3", "label": "AC20 SOLO" },
-        { "pgm": "2-1", "label": "AC20 UCL" },
-        { "pgm": "2-1", "label": "AC20 CRU" }
-      ]
-    },
-    { "name" : "Fractal FM3",
-      "id" : "fm",
-      "description": "...",
-      "midi-out-id" : [ "MIDIOUT2" ],
-      "tuner-cc" : "99",
-      "scene-cc" : "34",
-      "solo-pgm" : [ "3" ],
-      "presets" : [
-        { "pgm": "0", "label": "AC20 CLN" },
-        { "pgm": "1", "label": "AC20 CLN CMP" },
-        { "pgm": "2", "label": "AC20 CLN" },
-        { "pgm": "3", "label": "AC20 SOLO" },
-        { "pgm": "4", "label": "AC20 UCL" },
-        { "pgm": "5", "label": "AC20 CRU" },
-        { "pgm": "6", "label": "AC20 CRU" },
-        { "pgm": "7", "label": "AC20 CRU" }
-      ]
-    }
+    "kp",
+    "gn",
+    "gp",
+    "am",
+    "fm"
   ],
-
   "bands": [
     {
       "name": "UJ",
       "songs": [
-        { "title": "About Damn Time",     "kp": "5-1", "gp": "56", "am": "1-1" },
-        { "title": "APT",                 "kp": "5-3", "gp": "59", "am": "2-1" },
-        { "title": "Crazy",               "kp": "5-1", "gp": "56" },
-        { "title": "Deja Vu",             "kp": "5-1", "gp": "56", "fm": "5" },
-        { "title": "Don't know why",      "kp": "7-2", "gp": "64", "capo": "III" },
-        { "title": "Don't Start Now",     "kp": "7-3", "gp": "65" },
-        { "title": "Falling for you",     "kp": "5-1", "gp": "56" },
-        { "title": "Flowers",             "kp": "5-1", "gp": "56" },
-        { "title": "Freedom! 90",         "kp": "5-5", "gp": "57", "key": "C" },
-        { "title": "Get Lucky",           "kp": "7-4", "gp": "66" },
-        { "title": "Hard To Handle",      "kp": "5-2", "gp": "58" },
-        { "title": "How will I know",     "kp": "5-2", "gp": "58" },
-        { "title": "I'm Outta Love",      "kp": "5-1", "gp": "57" },
-        { "title": "I feel it coming",    "kp": "5-1", "gp": "56" },
-        { "title": "I love your smile",   "kp": "8-2", "gp": "56" },
-        { "title": "I want you back",     "kp": "5-1", "gp": "56" },
-        { "title": "Kiss",                "kp": "5-2", "gp": "57" },
-        { "title": "Let me love you",     "kp": "5-1", "gp": "57" },
-        { "title": "Lost in Music",       "kp": "5-1", "gp": "56" },
-        { "title": "Love Foolosophy",     "kp": "5-1", "gp": "56", "am": "1-1", "fm": "0.0" },
-        { "title": "Man in the mirror",   "kp": "5-5", "gp": "57" },
-        { "title": "Million Times",       "kp": "8-4", "gp": "68" },
-        { "title": "Mercy",               "kp": "5-2", "gp": "58", "am": "2-1", "fm": "0.3", "solo": 2 },
-        { "title": "Rolling the deep",    "kp": "5-2", "gp": "58" },
-        { "title": "Sing it back",        "kp": "5-1", "gp": "56", "notes": "x6466x xx4446 xx646x xx877x XI" },
-        { "title": "So easy to fall",     "kp": "5-1", "gp": "56" },
-        { "title": "Stuck in the middle", "kp": "5-2", "gp": "57" },
-        { "title": "Sweet 7 Nation",      "kp": "5-2", "gp": "57" },
-        { "title": "The Door",            "kp": "8-1", "gp": "67", "solo": 2 },
-        { "title": "The way you make",    "kp": "5-1", "gp": "56", "solo": 3 },
-        { "title": "Thank you next",      "kp": "5-1", "gp": "56" },
-        { "title": "Uf & Dävo",           "kp": "8-3", "gp": "56" },
-        { "title": "Valerie",             "kp": "5-5", "gp": "56" }
+        {
+          "title": "About Damn Time",
+          "kp": "5-1",
+          "gp": "56",
+          "am": "1-1"
+        },
+        {
+          "title": "APT",
+          "kp": "5-3",
+          "gp": "59",
+          "am": "2-1"
+        },
+        {
+          "title": "Crazy",
+          "kp": "5-1",
+          "gp": "56"
+        },
+        {
+          "title": "Deja Vu",
+          "kp": "5-1",
+          "gp": "56",
+          "fm": "5"
+        },
+        {
+          "title": "Don't know why",
+          "kp": "7-2",
+          "gp": "64",
+          "capo": "III"
+        },
+        {
+          "title": "Don't Start Now",
+          "kp": "7-3",
+          "gp": "65"
+        },
+        {
+          "title": "Falling for you",
+          "kp": "5-1",
+          "gp": "56"
+        },
+        {
+          "title": "Flowers",
+          "kp": "5-1",
+          "gp": "56"
+        },
+        {
+          "title": "Freedom! 90",
+          "kp": "5-5",
+          "gp": "57",
+          "key": "C"
+        },
+        {
+          "title": "Get Lucky",
+          "kp": "7-4",
+          "gp": "66"
+        },
+        {
+          "title": "Hard To Handle",
+          "kp": "5-2",
+          "gp": "58"
+        },
+        {
+          "title": "How will I know",
+          "kp": "5-2",
+          "gp": "58"
+        },
+        {
+          "title": "I'm Outta Love",
+          "kp": "5-1",
+          "gp": "57"
+        },
+        {
+          "title": "I feel it coming",
+          "kp": "5-1",
+          "gp": "56"
+        },
+        {
+          "title": "I love your smile",
+          "kp": "8-2",
+          "gp": "56"
+        },
+        {
+          "title": "I want you back",
+          "kp": "5-1",
+          "gp": "56"
+        },
+        {
+          "title": "Kiss",
+          "kp": "5-2",
+          "gp": "57"
+        },
+        {
+          "title": "Let me love you",
+          "kp": "5-1",
+          "gp": "57"
+        },
+        {
+          "title": "Lost in Music",
+          "kp": "5-1",
+          "gp": "56"
+        },
+        {
+          "title": "Love Foolosophy",
+          "kp": "5-1",
+          "gp": "56",
+          "am": "1-1",
+          "fm": "0.0"
+        },
+        {
+          "title": "Man in the mirror",
+          "kp": "5-5",
+          "gp": "57"
+        },
+        {
+          "title": "Million Times",
+          "kp": "8-4",
+          "gp": "68"
+        },
+        {
+          "title": "Mercy",
+          "kp": "5-2",
+          "gp": "58",
+          "am": "2-1",
+          "fm": "0.3",
+          "solo": 2
+        },
+        {
+          "title": "Rolling the deep",
+          "kp": "5-2",
+          "gp": "58"
+        },
+        {
+          "title": "Sing it back",
+          "kp": "5-1",
+          "gp": "56",
+          "notes": "x6466x xx4446 xx646x xx877x XI"
+        },
+        {
+          "title": "So easy to fall",
+          "kp": "5-1",
+          "gp": "56"
+        },
+        {
+          "title": "Stuck in the middle",
+          "kp": "5-2",
+          "gp": "57"
+        },
+        {
+          "title": "Sweet 7 Nation",
+          "kp": "5-2",
+          "gp": "57"
+        },
+        {
+          "title": "The Door",
+          "kp": "8-1",
+          "gp": "67",
+          "solo": 2
+        },
+        {
+          "title": "The way you make",
+          "kp": "5-1",
+          "gp": "56",
+          "solo": 3
+        },
+        {
+          "title": "Thank you next",
+          "kp": "5-1",
+          "gp": "56"
+        },
+        {
+          "title": "Uf & Dävo",
+          "kp": "8-3",
+          "gp": "56"
+        },
+        {
+          "title": "Valerie",
+          "kp": "5-5",
+          "gp": "56"
+        }
       ],
-      "setlists": [ {
-        "name": "UJ SPOT",
-        "songs": [
-          { "title": "Love Foolosophy" },
-          { "title": "Mercy" },
-          { "title": "The way you make" },
-          { "title": "Valerie" },
-          { "title": "Falling for you" },
-          { "title": "Deja Vu" },
-          { "title": "Man in the mirror" },
-          { "title": "Rolling the deep" },
-          { "title": "Let me love you" },
-          { "title": "So easy to fall" },
-          { "title": "Kiss" },
-          
-          { "title": "BREAK" },
-          
-          { "title": "How will I know" },          
-          { "title": "Stuck in the middle" },
-          { "title": "About Damn Time" },
-          { "title": "Sweet 7 Nation" },
-          { "title": "Flowers" },
-          { "title": "Don't Start Now" },
-          { "title": "Sing it back" },
-          { "title": "Get Lucky" },
-          { "title": "I love your smile" },
-          { "title": "APT" },
-          { "title": "I'm Outta Love" },
-          { "title": "Lost in Music" },
-          { "title": "Freedom! 90" },
-          { "title": "Hard To Handle" }
-        ]
-      }, {
-        "name": "UJ Full",
-        "songs": [
-          { "title": "How will I know" },          
-          { "title": "Love Foolosophy" },
-          { "title": "Mercy" },
-          { "title": "Valerie" },
-          { "title": "The Door" },
-          { "title": "Crazy" },
-          { "title": "Falling for you" },
-          { "title": "Deja Vu" },
-          { "title": "The way you make" },
-          { "title": "Man in the mirror" },
-          { "title": "I want you back" },
-          { "title": "Rolling the deep" },
-          { "title": "Thank you next" },          
-          { "title": "So easy to fall" },
-          { "title": "Don't know why" },
-          { "title": "Kiss" },
-
-          { "title": "BREAK" },
-
-          { "title": "Stuck in the middle" },
-          { "title": "About Damn Time" },
-          { "title": "I feel it coming" },
-          { "title": "Sweet 7 Nation" },
-          { "title": "Flowers" },
-          { "title": "Don't Start Now" },
-          { "title": "Sing it back" },
-          { "title": "Get Lucky" },
-          { "title": "Let me love you" },
-          { "title": "I love your smile" },
-          { "title": "APT" },
-          { "title": "I'm Outta Love" },
-          { "title": "Lost in Music" },
-          { "title": "Freedom! 90" },
-          { "title": "Hard To Handle" }
-        ]
-      }, {
-        "name": "UJ Winterthur",
-        "songs": [
-          { "title": "Love Foolosophy" },
-          { "title": "Mercy" },
-          { "title": "Deja Vu" },
-          { "title": "Valerie" },
-          { "title": "The Door" },
-          { "title": "Crazy" },
-          { "title": "The way you make" },
-          { "title": "Man in the mirror" },
-          { "title": "Rolling the deep" },
-          { "title": "Thank you next" },
-          { "title": "So easy to fall" },
-          { "title": "Kiss" },
-          { "title": "Stuck in the middle" },
-          { "title": "Let me love you" },
-          { "title": "I feel it coming" },
-          { "title": "About Damn Time" },
-          { "title": "Sweet 7 Nation" },
-
-          { "title": "BREAK" },
-
-          { "title": "Flowers" },
-          { "title": "Sing it back" },
-          { "title": "Get Lucky" },
-          { "title": "Don't Start Now" },
-          { "title": "How will I know" },
-          { "title": "I love your smile" },
-          { "title": "APT" },
-          { "title": "I'm Outta Love" },
-          { "title": "Lost in Music" },
-          { "title": "Freedom! 90" },
-          { "title": "Hard To Handle" }
-        ]
-      }, {
-        "name": "UJ FULL",
-        "songs": [
-          { "title": "Love Foolosophy" },
-          { "title": "Mercy" },
-          { "title": "Deja Vu",               "no-pause" : 1 },
-          { "title": "Valerie" },
-          { "title": "The Door" },
-          { "title": "Crazy" },
-          { "title": "I want you back" },
-          { "title": "The way you make",      "no-pause" : 1 },
-          { "title": "Man in the mirror" },
-          { "title": "Rolling the deep" },
-          { "title": "Thank you next" },
-          { "title": "Don't know why" },
-          { "title": "So easy to fall" },
-          { "title": "Kiss" },
-          { "title": "Let me love you" },
-          { "title": "I feel it coming" },
-          { "title": "About Damn Time" },
-          { "title": "Flowers" },
-          { "title": "Sweet 7 Nation",        "no-pause" : 1 },
-          { "title": "Sing it back" },
-          { "title": "Get Lucky" },
-          { "title": "Don't Start Now" },
-          { "title": "APT",                   "no-pause" : 1 },
-          { "title": "Falling for you" },
-          { "title": "I'm Outta Love" },
-          { "title": "Lost in Music" },
-          { "title": "Freedom! 90" },
-          { "title": "Hard To Handle" }
-        ]
-      }, {
-        "name": "UJ SHORT",
-        "songs": [
-          { "title": "Love Foolosophy" },
-          { "title": "Mercy" },
-          { "title": "Deja Vu", "no-pause" : 1 },
-          { "title": "Man in the mirror" },
-          { "title": "So easy to fall" },
-          { "title": "Kiss" },
-          { "title": "Let me love you" },
-          { "title": "I feel it coming" },
-          { "title": "About Damn Time" },
-          { "title": "Sweet 7 Nation" },
-          { "title": "Sing it back" },
-          { "title": "Don't Start Now" },
-          { "title": "APT", "no-pause" : 1 },
-          { "title": "Flowers"},
-          { "title": "I'm Outta Love"},
-          { "title": "Lost in Music"},
-          { "title": "Freedom! 90"},
-          { "title": "Hard To Handle"}
-        ]
-      }]
+      "setlists": [
+        {
+          "name": "UJ SPOT",
+          "songs": [
+            {
+              "title": "Love Foolosophy"
+            },
+            {
+              "title": "Mercy"
+            },
+            {
+              "title": "The way you make"
+            },
+            {
+              "title": "Valerie"
+            },
+            {
+              "title": "Falling for you"
+            },
+            {
+              "title": "Deja Vu"
+            },
+            {
+              "title": "Man in the mirror"
+            },
+            {
+              "title": "Rolling the deep"
+            },
+            {
+              "title": "Let me love you"
+            },
+            {
+              "title": "So easy to fall"
+            },
+            {
+              "title": "Kiss"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "How will I know"
+            },
+            {
+              "title": "Stuck in the middle"
+            },
+            {
+              "title": "About Damn Time"
+            },
+            {
+              "title": "Sweet 7 Nation"
+            },
+            {
+              "title": "Flowers"
+            },
+            {
+              "title": "Don't Start Now"
+            },
+            {
+              "title": "Sing it back"
+            },
+            {
+              "title": "Get Lucky"
+            },
+            {
+              "title": "I love your smile"
+            },
+            {
+              "title": "APT"
+            },
+            {
+              "title": "I'm Outta Love"
+            },
+            {
+              "title": "Lost in Music"
+            },
+            {
+              "title": "Freedom! 90"
+            },
+            {
+              "title": "Hard To Handle"
+            }
+          ]
+        },
+        {
+          "name": "UJ Full",
+          "songs": [
+            {
+              "title": "How will I know"
+            },
+            {
+              "title": "Love Foolosophy"
+            },
+            {
+              "title": "Mercy"
+            },
+            {
+              "title": "Valerie"
+            },
+            {
+              "title": "The Door"
+            },
+            {
+              "title": "Crazy"
+            },
+            {
+              "title": "Falling for you"
+            },
+            {
+              "title": "Deja Vu"
+            },
+            {
+              "title": "The way you make"
+            },
+            {
+              "title": "Man in the mirror"
+            },
+            {
+              "title": "I want you back"
+            },
+            {
+              "title": "Rolling the deep"
+            },
+            {
+              "title": "Thank you next"
+            },
+            {
+              "title": "So easy to fall"
+            },
+            {
+              "title": "Don't know why"
+            },
+            {
+              "title": "Kiss"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Stuck in the middle"
+            },
+            {
+              "title": "About Damn Time"
+            },
+            {
+              "title": "I feel it coming"
+            },
+            {
+              "title": "Sweet 7 Nation"
+            },
+            {
+              "title": "Flowers"
+            },
+            {
+              "title": "Don't Start Now"
+            },
+            {
+              "title": "Sing it back"
+            },
+            {
+              "title": "Get Lucky"
+            },
+            {
+              "title": "Let me love you"
+            },
+            {
+              "title": "I love your smile"
+            },
+            {
+              "title": "APT"
+            },
+            {
+              "title": "I'm Outta Love"
+            },
+            {
+              "title": "Lost in Music"
+            },
+            {
+              "title": "Freedom! 90"
+            },
+            {
+              "title": "Hard To Handle"
+            }
+          ]
+        },
+        {
+          "name": "UJ Winterthur",
+          "songs": [
+            {
+              "title": "Love Foolosophy"
+            },
+            {
+              "title": "Mercy"
+            },
+            {
+              "title": "Deja Vu"
+            },
+            {
+              "title": "Valerie"
+            },
+            {
+              "title": "The Door"
+            },
+            {
+              "title": "Crazy"
+            },
+            {
+              "title": "The way you make"
+            },
+            {
+              "title": "Man in the mirror"
+            },
+            {
+              "title": "Rolling the deep"
+            },
+            {
+              "title": "Thank you next"
+            },
+            {
+              "title": "So easy to fall"
+            },
+            {
+              "title": "Kiss"
+            },
+            {
+              "title": "Stuck in the middle"
+            },
+            {
+              "title": "Let me love you"
+            },
+            {
+              "title": "I feel it coming"
+            },
+            {
+              "title": "About Damn Time"
+            },
+            {
+              "title": "Sweet 7 Nation"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Flowers"
+            },
+            {
+              "title": "Sing it back"
+            },
+            {
+              "title": "Get Lucky"
+            },
+            {
+              "title": "Don't Start Now"
+            },
+            {
+              "title": "How will I know"
+            },
+            {
+              "title": "I love your smile"
+            },
+            {
+              "title": "APT"
+            },
+            {
+              "title": "I'm Outta Love"
+            },
+            {
+              "title": "Lost in Music"
+            },
+            {
+              "title": "Freedom! 90"
+            },
+            {
+              "title": "Hard To Handle"
+            }
+          ]
+        },
+        {
+          "name": "UJ FULL",
+          "songs": [
+            {
+              "title": "Love Foolosophy"
+            },
+            {
+              "title": "Mercy"
+            },
+            {
+              "title": "Deja Vu",
+              "no-pause": 1
+            },
+            {
+              "title": "Valerie"
+            },
+            {
+              "title": "The Door"
+            },
+            {
+              "title": "Crazy"
+            },
+            {
+              "title": "I want you back"
+            },
+            {
+              "title": "The way you make",
+              "no-pause": 1
+            },
+            {
+              "title": "Man in the mirror"
+            },
+            {
+              "title": "Rolling the deep"
+            },
+            {
+              "title": "Thank you next"
+            },
+            {
+              "title": "Don't know why"
+            },
+            {
+              "title": "So easy to fall"
+            },
+            {
+              "title": "Kiss"
+            },
+            {
+              "title": "Let me love you"
+            },
+            {
+              "title": "I feel it coming"
+            },
+            {
+              "title": "About Damn Time"
+            },
+            {
+              "title": "Flowers"
+            },
+            {
+              "title": "Sweet 7 Nation",
+              "no-pause": 1
+            },
+            {
+              "title": "Sing it back"
+            },
+            {
+              "title": "Get Lucky"
+            },
+            {
+              "title": "Don't Start Now"
+            },
+            {
+              "title": "APT",
+              "no-pause": 1
+            },
+            {
+              "title": "Falling for you"
+            },
+            {
+              "title": "I'm Outta Love"
+            },
+            {
+              "title": "Lost in Music"
+            },
+            {
+              "title": "Freedom! 90"
+            },
+            {
+              "title": "Hard To Handle"
+            }
+          ]
+        },
+        {
+          "name": "UJ SHORT",
+          "songs": [
+            {
+              "title": "Love Foolosophy"
+            },
+            {
+              "title": "Mercy"
+            },
+            {
+              "title": "Deja Vu",
+              "no-pause": 1
+            },
+            {
+              "title": "Man in the mirror"
+            },
+            {
+              "title": "So easy to fall"
+            },
+            {
+              "title": "Kiss"
+            },
+            {
+              "title": "Let me love you"
+            },
+            {
+              "title": "I feel it coming"
+            },
+            {
+              "title": "About Damn Time"
+            },
+            {
+              "title": "Sweet 7 Nation"
+            },
+            {
+              "title": "Sing it back"
+            },
+            {
+              "title": "Don't Start Now"
+            },
+            {
+              "title": "APT",
+              "no-pause": 1
+            },
+            {
+              "title": "Flowers"
+            },
+            {
+              "title": "I'm Outta Love"
+            },
+            {
+              "title": "Lost in Music"
+            },
+            {
+              "title": "Freedom! 90"
+            },
+            {
+              "title": "Hard To Handle"
+            }
+          ]
+        }
+      ]
     },
-
-
-    { "name": "CN",
+    {
+      "name": "CN",
       "songs": [
-        { "title": "7 Nation Army",           "kp": "11-5", "gp": "9", "notes": "E C B" },
-        { "title": "99 Luftballons",          "kp": "12-3", "gp": "9" },
-        { "title": "All the small things",    "kp": "11-5", "gp": "10" },
-        { "title": "Alperose",                "kp": "11-2", "gp": "9", "capo": "II" },
-        { "title": "Angels",                  "kp": "13-5", "gp": "1" },
-        { "title": "Another Brick",           "kp": "13-4", "gp": "13" },
-        { "title": "Are you gbm girl",        "kp": "11-5", "gp": "10" },
-        { "title": "Baby one more time",      "kp": "11-4", "gp": "9" },        
-        { "title": "Bad Guy",                 "kp": "11-2", "gp": "9", "key": "gm" },
-        { "title": "Bad Moon Rising",         "kp": "11-2", "gp": "9", "key": "B" },
-        { "title": "Beds are burning",        "kp": "11-4", "gp": "9" },
-        { "title": "Baila Morena",            "kp": "12-4", "gp": "9", "capo": "III" },
-        { "title": "Born to be Wild",         "kp": "11-4", "gp": "10" },
-        { "title": "Brown Eyed Girl",         "kp": "11-1", "gp": "5" },
-        { "title": "Crazy little thing",      "kp": "11-1", "gp": "6" },
-        { "title": "Cream",                   "kp": "11-2", "gp": "9" },
-        { "title": "Dance with MANDO",        "kp": "13-2", "gp": "11" },
-        { "title": "Dancing in the Dark",     "kp": "11-4", "gp": "9" },
-        { "title": "Dancing on the Ceiling",  "kp": "14-3", "gp": "18" },
-        { "title": "Dock of the Bay",         "kp": "11-1", "gp": "1", "key": "G" },
-        { "title": "Down Down",               "kp": "11-4", "gp": "10" },
-        { "title": "Faith",                   "kp": "11-1", "gp": "10" },
-        { "title": "Fly Away",                "kp": "11-5", "gp": "2", "key": "A" },
-        { "title": "Gimme all your lovin",    "kp": "11-5", "gp": "10" },
-        { "title": "Highway to hell",         "kp": "11-5", "gp": "10" },
-        { "title": "Hit me Baby",             "kp": "11-4", "gp": "9"},
-        { "title": "Honky Tonk Women",        "kp": "11-4", "gp": "9" },
-        { "title": "I love Rock N Roll",      "kp": "11-5", "gp": "10" },
-        { "title": "I want to break free",    "kp": "11-4", "gp": "10" },
-        { "title": "Jumping Jack Flash",      "kp": "11-4", "gp": "9" },
-        { "title": "Kiss",                    "kp": "11-4", "gp": "9" },
-        { "title": "Knockin on Hvns Door",    "kp": "12-3", "gp": "9" },
-        { "title": "Leave your hat on",       "kp": "11-4", "gp": "9" },
-        { "title": "Let me entertain you",    "kp": "14-1", "gp": "12", "key": "D", "capo": "DROP D" },
-        { "title": "Long Train Running",      "kp": "14-2", "gp": "16" },
-        { "title": "Loosing my Religion",     "kp": "11-1", "gp": "1", "capo": "V" },
-        { "title": "Love Yourself",           "kp": "11-1", "gp": "1", "key": "G" },
-        { "title": "Ob-La-Di",                "kp": "12-3", "gp": "10" },
-        { "title": "Pokerface",               "kp": "11-5", "gp": "10" },
-        { "title": "Rocking all over",        "kp": "11-4", "gp": "10" },
-        { "title": "Running Down a Dream",    "kp": "11-4", "gp": "9" },
-        { "title": "Sex on Fire",             "kp": "11-5", "gp": "10", "capo": "DROP D" },
-        { "title": "Shake it off",            "kp": "12-3", "gp": "9" },
-        { "title": "Shotgun",                 "kp": "11-1", "gp": "1" },
-        { "title": "Shutup and Dance",        "kp": "13-1", "gp": "15" },
-        { "title": "Sing",                    "kp": "11-1", "gp": "1", "capo": "II" },
-        { "title": "Song 2",                  "kp": "12-3", "gp": "17", "key": "E" },
-        { "title": "Summer of 69",            "kp": "11-4", "gp": "9" },
-        { "title": "Sweet Dreams",            "kp": "11-4", "gp": "1" },
-        { "title": "Sweet Dreams",            "kp": "11-4", "gp": "9" },
-        { "title": "Tage wie diese",          "kp": "12-5", "gp": "14", "capo": "DROP D" },
-        { "title": "The Letter",              "kp": "12-3", "gp": "9" },
-        { "title": "This Love",               "kp": "11-2", "gp": "7" },
-        { "title": "Venus",                   "kp": "11-2", "gp": "9", "capo": "II", "notes": "xx2430" },
-        { "title": "W. Nuss",                 "kp": "11-2", "gp": "9", "notes": "upstrokes" },
-        { "title": "Watermelon Sugar",        "kp": "11-1", "gp": "1", "capo": "III" },
-        { "title": "Whats Up (FAST)",         "kp": "12-3", "gp": "9" },
-        { "title": "Whats Up (SLOW)",         "kp": "11-1", "gp": "1" }
+        {
+          "title": "7 Nation Army",
+          "kp": "11-5",
+          "gp": "9",
+          "notes": "E C B"
+        },
+        {
+          "title": "99 Luftballons",
+          "kp": "12-3",
+          "gp": "9"
+        },
+        {
+          "title": "All the small things",
+          "kp": "11-5",
+          "gp": "10"
+        },
+        {
+          "title": "Alperose",
+          "kp": "11-2",
+          "gp": "9",
+          "capo": "II"
+        },
+        {
+          "title": "Angels",
+          "kp": "13-5",
+          "gp": "1"
+        },
+        {
+          "title": "Another Brick",
+          "kp": "13-4",
+          "gp": "13"
+        },
+        {
+          "title": "Are you gbm girl",
+          "kp": "11-5",
+          "gp": "10"
+        },
+        {
+          "title": "Baby one more time",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Bad Guy",
+          "kp": "11-2",
+          "gp": "9",
+          "key": "gm"
+        },
+        {
+          "title": "Bad Moon Rising",
+          "kp": "11-2",
+          "gp": "9",
+          "key": "B"
+        },
+        {
+          "title": "Beds are burning",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Baila Morena",
+          "kp": "12-4",
+          "gp": "9",
+          "capo": "III"
+        },
+        {
+          "title": "Born to be Wild",
+          "kp": "11-4",
+          "gp": "10"
+        },
+        {
+          "title": "Brown Eyed Girl",
+          "kp": "11-1",
+          "gp": "5"
+        },
+        {
+          "title": "Crazy little thing",
+          "kp": "11-1",
+          "gp": "6"
+        },
+        {
+          "title": "Cream",
+          "kp": "11-2",
+          "gp": "9"
+        },
+        {
+          "title": "Dance with MANDO",
+          "kp": "13-2",
+          "gp": "11"
+        },
+        {
+          "title": "Dancing in the Dark",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Dancing on the Ceiling",
+          "kp": "14-3",
+          "gp": "18"
+        },
+        {
+          "title": "Dock of the Bay",
+          "kp": "11-1",
+          "gp": "1",
+          "key": "G"
+        },
+        {
+          "title": "Down Down",
+          "kp": "11-4",
+          "gp": "10"
+        },
+        {
+          "title": "Faith",
+          "kp": "11-1",
+          "gp": "10"
+        },
+        {
+          "title": "Fly Away",
+          "kp": "11-5",
+          "gp": "2",
+          "key": "A"
+        },
+        {
+          "title": "Gimme all your lovin",
+          "kp": "11-5",
+          "gp": "10"
+        },
+        {
+          "title": "Highway to hell",
+          "kp": "11-5",
+          "gp": "10"
+        },
+        {
+          "title": "Hit me Baby",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Honky Tonk Women",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "I love Rock N Roll",
+          "kp": "11-5",
+          "gp": "10"
+        },
+        {
+          "title": "I want to break free",
+          "kp": "11-4",
+          "gp": "10"
+        },
+        {
+          "title": "Jumping Jack Flash",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Kiss",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Knockin on Hvns Door",
+          "kp": "12-3",
+          "gp": "9"
+        },
+        {
+          "title": "Leave your hat on",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Let me entertain you",
+          "kp": "14-1",
+          "gp": "12",
+          "key": "D",
+          "capo": "DROP D"
+        },
+        {
+          "title": "Long Train Running",
+          "kp": "14-2",
+          "gp": "16"
+        },
+        {
+          "title": "Loosing my Religion",
+          "kp": "11-1",
+          "gp": "1",
+          "capo": "V"
+        },
+        {
+          "title": "Love Yourself",
+          "kp": "11-1",
+          "gp": "1",
+          "key": "G"
+        },
+        {
+          "title": "Ob-La-Di",
+          "kp": "12-3",
+          "gp": "10"
+        },
+        {
+          "title": "Pokerface",
+          "kp": "11-5",
+          "gp": "10"
+        },
+        {
+          "title": "Rocking all over",
+          "kp": "11-4",
+          "gp": "10"
+        },
+        {
+          "title": "Running Down a Dream",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Sex on Fire",
+          "kp": "11-5",
+          "gp": "10",
+          "capo": "DROP D"
+        },
+        {
+          "title": "Shake it off",
+          "kp": "12-3",
+          "gp": "9"
+        },
+        {
+          "title": "Shotgun",
+          "kp": "11-1",
+          "gp": "1"
+        },
+        {
+          "title": "Shutup and Dance",
+          "kp": "13-1",
+          "gp": "15"
+        },
+        {
+          "title": "Sing",
+          "kp": "11-1",
+          "gp": "1",
+          "capo": "II"
+        },
+        {
+          "title": "Song 2",
+          "kp": "12-3",
+          "gp": "17",
+          "key": "E"
+        },
+        {
+          "title": "Summer of 69",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Sweet Dreams",
+          "kp": "11-4",
+          "gp": "1"
+        },
+        {
+          "title": "Sweet Dreams",
+          "kp": "11-4",
+          "gp": "9"
+        },
+        {
+          "title": "Tage wie diese",
+          "kp": "12-5",
+          "gp": "14",
+          "capo": "DROP D"
+        },
+        {
+          "title": "The Letter",
+          "kp": "12-3",
+          "gp": "9"
+        },
+        {
+          "title": "This Love",
+          "kp": "11-2",
+          "gp": "7"
+        },
+        {
+          "title": "Venus",
+          "kp": "11-2",
+          "gp": "9",
+          "capo": "II",
+          "notes": "xx2430"
+        },
+        {
+          "title": "W. Nuss",
+          "kp": "11-2",
+          "gp": "9",
+          "notes": "upstrokes"
+        },
+        {
+          "title": "Watermelon Sugar",
+          "kp": "11-1",
+          "gp": "1",
+          "capo": "III"
+        },
+        {
+          "title": "Whats Up (FAST)",
+          "kp": "12-3",
+          "gp": "9"
+        },
+        {
+          "title": "Whats Up (SLOW)",
+          "kp": "11-1",
+          "gp": "1"
+        }
       ],
-      "setlists" :[
-      {
-        "name": "CN PARTY",
-        "songs": [
-          { "title": "Shutup and Dance" },
-          { "title": "Faith" },
-          { "title": "Kiss" },
-          { "title": "This Love" },
-          { "title": "I want to break free" },
-          { "title": "Brown Eyed Girl" },
-          { "title": "Honky Tonk Women" },
-          { "title": "Fly Away" },
-          { "title": "Rocking all over" },
-          { "title": "Baila Morena" },
-          { "title": "Baby one more time" },
-
-          { "title": "BREAK" },
-
-          { "title": "Dance with MANDO" },
-          { "title": "Shake it off" },
-          { "title": "All the small things" },
-          { "title": "Song 2" },
-          { "title": "99 Luftballons" },          
-          { "title": "I love Rock N Roll" },
-          { "title": "Sex on Fire" },
-          { "title": "Born to be Wild" },
-          { "title": "Highway to hell" },
-          { "title": "Whats Up (FAST)" },
-          { "title": "Angels" },
-
-          { "title": "BREAK" },
-          
-          { "title": "Crazy little thing" },
-          { "title": "Are you gbm girl" },
-          { "title": "Dancing in the Dark" },
-          { "title": "Ob-La-Di" },
-          { "title": "Long Train Running" },
-          { "title": "Summer of 69" },
-          { "title": "Bad Moon Rising" },
-          { "title": "Another Brick" }
-        ]
-      },
-      {
-        "name": "CN Reichenau",
-        "songs": [
-          { "title": "Let me entertain you" },
-          { "title": "Dancing on the Ceiling" },
-          { "title": "Kiss" },
-          { "title": "This Love" },
-          { "title": "Bad Guy" },
-          { "title": "Venus" },
-          { "title": "The Letter" },
-          { "title": "Beds are burning" },
-          { "title": "Bad Moon Rising" },
-          { "title": "I want to break free" },
-          { "title": "Crazy little thing" },
-          { "title": "Down Down" },
-          { "title": "Born to be Wild" },
-          { "title": "Dancing in the Dark" },
-          { "title": "Fly Away" },
-          { "title": "Ob-La-Di" },
-          { "title": "Sing" },
-          { "title": "Watermelon Sugar" },
-          { "title": "Love Yourself" },
-          { "title": "Shotgun" },
-          { "title": "Leave your hat on" },
-          { "title": "Honky Tonk Women" },
-          { "title": "Brown Eyed Girl" },
-          { "title": "Baila Morena" },
-          { "title": "99 Luftballons" },          
-          
-          { "title": "BREAK" },
-
-          { "title": "Summer of 69" },
-          { "title": "Another Brick" },
-          { "title": "Running Down a Dream" },
-          { "title": "Gimme all your lovin" },
-          { "title": "Long Train Running" },
-          { "title": "Baby one more time" },
-          { "title": "Pokerface" },
-          { "title": "Shutup and Dance" },
-          { "title": "Shake it off" },
-          { "title": "All the small things" },
-          { "title": "Sex on Fire" },
-          { "title": "Song 2" },
-          { "title": "Are you gbm girl" },
-          { "title": "Dance with MANDO" },
-          { "title": "Knockin on Hvns Door" },
-          { "title": "Jumping Jack Flash" },
-          { "title": "7 Nation Army" },
-          { "title": "Rocking all over" },
-          { "title": "I love Rock N Roll" },
-          { "title": "Highway to hell" },
-          { "title": "Whats Up (FAST)" },
-          { "title": "Tage wie diese" },
-          { "title": "Angels" }
-        ]
-      },
-      {
-        "name": "CN SUMMER",
-        "songs": [
-          { "title": "Dock of the Bay" },
-          { "title": "Sing" },
-          { "title": "Love Yourself" },
-          { "title": "Loosing my Religion" },
-          { "title": "Watermelon Sugar" },
-          { "title": "Shotgun" },
-          { "title": "Knockin on Hvns Door" },
-          { "title": "Sweet Dreams" },
-          { "title": "I want to break free" },
-          { "title": "Crazy little thing" },
-          { "title": "Bad Moon Rising" },
-          { "title": "The Letter" },
-          { "title": "Whats Up (SLOW)" },
-
-          { "title": "BREAK" },
-
-          { "title": "Down Down" },
-          { "title": "Running Down a Dream" },
-          { "title": "Dancing in the Dark" },
-          { "title": "This Love" },
-          { "title": "Bad Guy" },
-          { "title": "Beds are burning" },
-          { "title": "Honky Tonk Women" },
-          { "title": "Leave your hat on" },
-          { "title": "Venus" },
-          { "title": "Gimme all your lovin" },
-          { "title": "Brown Eyed Girl" },
-          { "title": "Ob-La-Di" },
-
-          { "title": "BREAK" },
-
-          { "title": "Let me entertain you" },
-          { "title": "Kiss" },
-          { "title": "Fly Away" },
-          { "title": "Another Brick" },
-          { "title": "Dancing on the Ceiling" },
-          { "title": "Baby one more time" },
-          { "title": "Baila Morena" },
-          { "title": "99 Luftballons" },          
-          { "title": "Summer of 69" },
-          { "title": "Shake it off" },
-          { "title": "All the small things" },
-          { "title": "Song 2" },
-          { "title": "Are you gbm girl" },
-          { "title": "Shutup and Dance" },
-
-          { "title": "BREAK" },
-
-          { "title": "Knockin on Hvns Door" },
-          { "title": "Angels" },
-          { "title": "Jumping Jack Flash" },
-          { "title": "Dance with MANDO" },
-          { "title": "7 Nation Army" },
-          { "title": "Pokerface" },
-          { "title": "Born to be Wild" },
-          { "title": "Ob-La-Di" },
-          { "title": "Alperose" },
-          { "title": "W. Nuss" },
-          { "title": "Sex on Fire" },
-          { "title": "Tage wie diese" },
-
-          { "title": "BREAK" },
-
-          { "title": "Down Down" },
-          { "title": "This Love" },
-          { "title": "Long Train Running" },
-          { "title": "Fly Away" },
-          { "title": "Shutup and Dance" },
-          { "title": "Dancing on the Ceiling" },
-          { "title": "Baby one more time" },
-          { "title": "Shake it off" },
-          { "title": "All the small things" },
-          { "title": "Rocking all over" },
-          { "title": "I love Rock N Roll" },
-          { "title": "Highway to hell" },
-          { "title": "Whats Up (FAST)" },
-          { "title": "Angels" },
-          { "title": "99 Luftballons" }
-        ]
-      }
+      "setlists": [
+        {
+          "name": "CN PARTY",
+          "songs": [
+            {
+              "title": "Shutup and Dance"
+            },
+            {
+              "title": "Faith"
+            },
+            {
+              "title": "Kiss"
+            },
+            {
+              "title": "This Love"
+            },
+            {
+              "title": "I want to break free"
+            },
+            {
+              "title": "Brown Eyed Girl"
+            },
+            {
+              "title": "Honky Tonk Women"
+            },
+            {
+              "title": "Fly Away"
+            },
+            {
+              "title": "Rocking all over"
+            },
+            {
+              "title": "Baila Morena"
+            },
+            {
+              "title": "Baby one more time"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Dance with MANDO"
+            },
+            {
+              "title": "Shake it off"
+            },
+            {
+              "title": "All the small things"
+            },
+            {
+              "title": "Song 2"
+            },
+            {
+              "title": "99 Luftballons"
+            },
+            {
+              "title": "I love Rock N Roll"
+            },
+            {
+              "title": "Sex on Fire"
+            },
+            {
+              "title": "Born to be Wild"
+            },
+            {
+              "title": "Highway to hell"
+            },
+            {
+              "title": "Whats Up (FAST)"
+            },
+            {
+              "title": "Angels"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Crazy little thing"
+            },
+            {
+              "title": "Are you gbm girl"
+            },
+            {
+              "title": "Dancing in the Dark"
+            },
+            {
+              "title": "Ob-La-Di"
+            },
+            {
+              "title": "Long Train Running"
+            },
+            {
+              "title": "Summer of 69"
+            },
+            {
+              "title": "Bad Moon Rising"
+            },
+            {
+              "title": "Another Brick"
+            }
+          ]
+        },
+        {
+          "name": "CN Reichenau",
+          "songs": [
+            {
+              "title": "Let me entertain you"
+            },
+            {
+              "title": "Dancing on the Ceiling"
+            },
+            {
+              "title": "Kiss"
+            },
+            {
+              "title": "This Love"
+            },
+            {
+              "title": "Bad Guy"
+            },
+            {
+              "title": "Venus"
+            },
+            {
+              "title": "The Letter"
+            },
+            {
+              "title": "Beds are burning"
+            },
+            {
+              "title": "Bad Moon Rising"
+            },
+            {
+              "title": "I want to break free"
+            },
+            {
+              "title": "Crazy little thing"
+            },
+            {
+              "title": "Down Down"
+            },
+            {
+              "title": "Born to be Wild"
+            },
+            {
+              "title": "Dancing in the Dark"
+            },
+            {
+              "title": "Fly Away"
+            },
+            {
+              "title": "Ob-La-Di"
+            },
+            {
+              "title": "Sing"
+            },
+            {
+              "title": "Watermelon Sugar"
+            },
+            {
+              "title": "Love Yourself"
+            },
+            {
+              "title": "Shotgun"
+            },
+            {
+              "title": "Leave your hat on"
+            },
+            {
+              "title": "Honky Tonk Women"
+            },
+            {
+              "title": "Brown Eyed Girl"
+            },
+            {
+              "title": "Baila Morena"
+            },
+            {
+              "title": "99 Luftballons"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Summer of 69"
+            },
+            {
+              "title": "Another Brick"
+            },
+            {
+              "title": "Running Down a Dream"
+            },
+            {
+              "title": "Gimme all your lovin"
+            },
+            {
+              "title": "Long Train Running"
+            },
+            {
+              "title": "Baby one more time"
+            },
+            {
+              "title": "Pokerface"
+            },
+            {
+              "title": "Shutup and Dance"
+            },
+            {
+              "title": "Shake it off"
+            },
+            {
+              "title": "All the small things"
+            },
+            {
+              "title": "Sex on Fire"
+            },
+            {
+              "title": "Song 2"
+            },
+            {
+              "title": "Are you gbm girl"
+            },
+            {
+              "title": "Dance with MANDO"
+            },
+            {
+              "title": "Knockin on Hvns Door"
+            },
+            {
+              "title": "Jumping Jack Flash"
+            },
+            {
+              "title": "7 Nation Army"
+            },
+            {
+              "title": "Rocking all over"
+            },
+            {
+              "title": "I love Rock N Roll"
+            },
+            {
+              "title": "Highway to hell"
+            },
+            {
+              "title": "Whats Up (FAST)"
+            },
+            {
+              "title": "Tage wie diese"
+            },
+            {
+              "title": "Angels"
+            }
+          ]
+        },
+        {
+          "name": "CN SUMMER",
+          "songs": [
+            {
+              "title": "Dock of the Bay"
+            },
+            {
+              "title": "Sing"
+            },
+            {
+              "title": "Love Yourself"
+            },
+            {
+              "title": "Loosing my Religion"
+            },
+            {
+              "title": "Watermelon Sugar"
+            },
+            {
+              "title": "Shotgun"
+            },
+            {
+              "title": "Knockin on Hvns Door"
+            },
+            {
+              "title": "Sweet Dreams"
+            },
+            {
+              "title": "I want to break free"
+            },
+            {
+              "title": "Crazy little thing"
+            },
+            {
+              "title": "Bad Moon Rising"
+            },
+            {
+              "title": "The Letter"
+            },
+            {
+              "title": "Whats Up (SLOW)"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Down Down"
+            },
+            {
+              "title": "Running Down a Dream"
+            },
+            {
+              "title": "Dancing in the Dark"
+            },
+            {
+              "title": "This Love"
+            },
+            {
+              "title": "Bad Guy"
+            },
+            {
+              "title": "Beds are burning"
+            },
+            {
+              "title": "Honky Tonk Women"
+            },
+            {
+              "title": "Leave your hat on"
+            },
+            {
+              "title": "Venus"
+            },
+            {
+              "title": "Gimme all your lovin"
+            },
+            {
+              "title": "Brown Eyed Girl"
+            },
+            {
+              "title": "Ob-La-Di"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Let me entertain you"
+            },
+            {
+              "title": "Kiss"
+            },
+            {
+              "title": "Fly Away"
+            },
+            {
+              "title": "Another Brick"
+            },
+            {
+              "title": "Dancing on the Ceiling"
+            },
+            {
+              "title": "Baby one more time"
+            },
+            {
+              "title": "Baila Morena"
+            },
+            {
+              "title": "99 Luftballons"
+            },
+            {
+              "title": "Summer of 69"
+            },
+            {
+              "title": "Shake it off"
+            },
+            {
+              "title": "All the small things"
+            },
+            {
+              "title": "Song 2"
+            },
+            {
+              "title": "Are you gbm girl"
+            },
+            {
+              "title": "Shutup and Dance"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Knockin on Hvns Door"
+            },
+            {
+              "title": "Angels"
+            },
+            {
+              "title": "Jumping Jack Flash"
+            },
+            {
+              "title": "Dance with MANDO"
+            },
+            {
+              "title": "7 Nation Army"
+            },
+            {
+              "title": "Pokerface"
+            },
+            {
+              "title": "Born to be Wild"
+            },
+            {
+              "title": "Ob-La-Di"
+            },
+            {
+              "title": "Alperose"
+            },
+            {
+              "title": "W. Nuss"
+            },
+            {
+              "title": "Sex on Fire"
+            },
+            {
+              "title": "Tage wie diese"
+            },
+            {
+              "title": "BREAK"
+            },
+            {
+              "title": "Down Down"
+            },
+            {
+              "title": "This Love"
+            },
+            {
+              "title": "Long Train Running"
+            },
+            {
+              "title": "Fly Away"
+            },
+            {
+              "title": "Shutup and Dance"
+            },
+            {
+              "title": "Dancing on the Ceiling"
+            },
+            {
+              "title": "Baby one more time"
+            },
+            {
+              "title": "Shake it off"
+            },
+            {
+              "title": "All the small things"
+            },
+            {
+              "title": "Rocking all over"
+            },
+            {
+              "title": "I love Rock N Roll"
+            },
+            {
+              "title": "Highway to hell"
+            },
+            {
+              "title": "Whats Up (FAST)"
+            },
+            {
+              "title": "Angels"
+            },
+            {
+              "title": "99 Luftballons"
+            }
+          ]
+        }
       ]
     }
   ]
-
 }

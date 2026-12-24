@@ -1,0 +1,47 @@
+{
+  "name": "Fractal FM3",
+  "id": "fm",
+  "description": "...",
+  "midi-out-id": [
+    "MIDIOUT2"
+  ],
+  "tuner-cc": "99",
+  "scene-cc": "34",
+  "solo-presets": [
+    "3"
+  ],
+  "presets": [
+    {
+      "pgm": "0",
+      "label": "AC20 CLN"
+    },
+    {
+      "pgm": "1",
+      "label": "AC20 CLN CMP"
+    },
+    {
+      "pgm": "2",
+      "label": "AC20 CLN"
+    },
+    {
+      "pgm": "3",
+      "label": "AC20 SOLO"
+    },
+    {
+      "pgm": "4",
+      "label": "AC20 UCL"
+    },
+    {
+      "pgm": "5",
+      "label": "AC20 CRU"
+    },
+    {
+      "pgm": "6",
+      "label": "AC20 CRU"
+    },
+    {
+      "pgm": "7",
+      "label": "AC20 CRU"
+    }
+  ]
+}

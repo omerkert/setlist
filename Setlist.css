@@ -782,6 +782,28 @@ hr {
 }
 
 .presetBankSelector {
-  padding:0px 10px 0px 10px;
-  margin:0px 4px 0px 4px;
+  padding: 5px 11px;
+  margin: 0px 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.bank-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bank-step-btn {
+  font-weight: 700;
+  padding: 4px 12px;
+}
+
+.bank-step-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }

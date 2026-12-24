@@ -7,7 +7,7 @@ const modelData = {
     {
       name: 'Test Device',
       id: 'td',
-      'solo-pgm': [40, 41],
+      'solo-presets': [40, 41],
       presets: [
         { pgm: '40', label: 'Preset 40 (Default Solo)' },
         { pgm: '41', label: 'Preset 41 (Second Solo)' }
@@ -16,7 +16,7 @@ const modelData = {
     {
       name: 'Single Solo Device',
       id: 'sd',
-      'solo-pgm': [40],
+      'solo-presets': [40],
       presets: [
         { pgm: '40', label: 'Preset 40 (Only Solo)' }
       ]

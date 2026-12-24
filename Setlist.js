@@ -50,6 +50,7 @@
   let currentBank = null;
   let currentPreset = null;
   let currentPresetBank = 1;
+  let currentBankWindowStart = 0;
 
   let displayModeBeforeSolo = null;
   let presetBeforeSolo = null;
@@ -169,24 +170,32 @@
 
   // -----------------------------------------------------------------------
 
-  function renderBankSelector(selectedBank) {
-    currentBank = selectedBank;
-    currentPresetBank = selectedBank || currentPresetBank || 1;
-    
-    els.presetBankSelectorBar.innerHTML = '';    
-    const banks = presetsAndSetlists.getUniqueBanksForCurrentDevice();
-    const btnContainer = document.createElement('div');
-    btnContainer.style.display = 'flex';
-    btnContainer.style.gap = '4px';
-    btnContainer.style.flexWrap = 'wrap';
-    
-    //console.log("renderBankSelector - currentPreset.bank=", currentPreset.bank, ", selectedBank=", selectedBank );
+  function renderBankWindow(banks, windowStart, activeBank) {
+    els.presetBankSelectorBar.innerHTML = '';
+    if (banks.length === 0) return;
 
-    banks.forEach(bank => {
+    const maxStart = Math.floor((banks.length - 1) / 10) * 10;
+    currentBankWindowStart = Math.max(0, Math.min(maxStart, windowStart));
+
+    const btnContainer = document.createElement('div');
+    btnContainer.className = 'bank-nav-bar';
+
+    const prev10Btn = document.createElement('button');
+    prev10Btn.className = 'presetBankSelector bank-step-btn';
+    prev10Btn.textContent = '◀ -10';
+    prev10Btn.title = 'Previous 10 banks';
+    prev10Btn.disabled = currentBankWindowStart === 0;
+    prev10Btn.addEventListener('click', () => {
+      renderBankWindow(banks, currentBankWindowStart - 10, activeBank);
+    });
+    btnContainer.appendChild(prev10Btn);
+
+    const slice = banks.slice(currentBankWindowStart, currentBankWindowStart + 10);
+    slice.forEach(bank => {
       const btn = document.createElement('button');
-      btn.textContent = `B-${bank}`;
+      btn.textContent = `B#${String(bank).padStart(2, '0')}`;
       btn.className = 'presetBankSelector';
-      if (bank === selectedBank) {
+      if (bank === activeBank) {
         btn.setAttribute('aria-pressed', 'true');
         btn.style.outline = '5px solid #cf352e';
       }
@@ -196,8 +205,32 @@
       });
       btnContainer.appendChild(btn);
     });
-    
+
+    const next10Btn = document.createElement('button');
+    next10Btn.className = 'presetBankSelector bank-step-btn';
+    next10Btn.textContent = '+10 ▶';
+    next10Btn.title = 'Next 10 banks';
+    next10Btn.disabled = currentBankWindowStart >= maxStart;
+    next10Btn.addEventListener('click', () => {
+      renderBankWindow(banks, currentBankWindowStart + 10, activeBank);
+    });
+    btnContainer.appendChild(next10Btn);
+
     els.presetBankSelectorBar.appendChild(btnContainer);
+  }
+
+  function renderBankSelector(selectedBank) {
+    const banks = presetsAndSetlists.getUniqueBanksForCurrentDevice();
+    const resolvedBank = banks.includes(selectedBank)
+      ? selectedBank
+      : (banks.includes(currentPresetBank) ? currentPresetBank : (banks[0] || 1));
+
+    currentBank = resolvedBank;
+    currentPresetBank = resolvedBank;
+
+    const idx = banks.indexOf(resolvedBank);
+    const alignedStart = idx >= 0 ? Math.floor(idx / 10) * 10 : 0;
+    renderBankWindow(banks, alignedStart, resolvedBank);
   }
 
   function renderPresets(selectedBank) {
@@ -329,8 +362,9 @@
 
   function getDeviceEffectGroups(device) {
     if (!device) return [];
-    if (Array.isArray(device.effects) && device.effects.length > 0) {
-      return device.effects.map((group) => Array.isArray(group)
+    const groups = Array.isArray(device.effectsCc) ? device.effectsCc : device.effects;
+    if (Array.isArray(groups) && groups.length > 0) {
+      return groups.map((group) => Array.isArray(group)
         ? group.map((cc) => Number(cc)).filter(Number.isFinite)
         : []);
     }
@@ -854,7 +888,7 @@
   function toggleSolo() {
     const currentDevice = presetsAndSetlists ? presetsAndSetlists.getCurrentDevice() : null;
     const currentSoloPgm = currentDevice && currentDevice.getSoloPgm ? currentDevice.getSoloPgm(currentSong) : (currentDevice ? currentDevice.soloPresetPgm : 'none');
-    log("Toggling SOLO, currentPreset=", currentPreset ? currentPreset.pgm : 'none', "solo-pgm=", currentSoloPgm, ", displayModeBeforeSolo=", displayModeBeforeSolo);
+    log("Toggling SOLO, currentPreset=", currentPreset ? currentPreset.pgm : 'none', "solo-presets=", currentSoloPgm, ", displayModeBeforeSolo=", displayModeBeforeSolo);
     let isSoloSelected = displayModeBeforeSolo!==null;
     if(isSoloSelected) {
       // switch back to the mode that was selected when SOLO was pressed
@@ -879,8 +913,8 @@
         const soloPgm = currentDevice && currentDevice.getSoloPgm ? currentDevice.getSoloPgm(currentSong) : (currentDevice && currentDevice.soloPresetPgm ? currentDevice.soloPresetPgm : '');
         const devName = currentDevice ? currentDevice.name : 'Unknown';
         const devId = currentDevice ? currentDevice.id : 'unknown';
-        console.warn(`[Setlist.js] Cannot toggle SOLO: solo-pgm "${soloPgm}" is not defined in presets for device "${devName}" (id=${devId})`);
-        log(`Cannot toggle SOLO: solo-pgm "${soloPgm}" is not defined for device "${devName}" (id=${devId})`);
+        console.warn(`[Setlist.js] Cannot toggle SOLO: solo-presets "${soloPgm}" is not defined in presets for device "${devName}" (id=${devId})`);
+        log(`Cannot toggle SOLO: solo-presets "${soloPgm}" is not defined for device "${devName}" (id=${devId})`);
 
         els.soloToggle.classList.remove('active', 'just-toggled', 'error');
         void els.soloToggle.offsetWidth; // reflow to restart animation

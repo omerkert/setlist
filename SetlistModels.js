@@ -24,7 +24,9 @@ class Device {
     this.id = data.id || '';
     this.description = data.description || '';
     this.tunerCc = data['tuner-cc'] !== undefined ? String(data['tuner-cc']) : '';
-    const rawSoloPgm = data['solo-pgm'] !== undefined ? data['solo-pgm'] : data.soloPgm;
+    const rawSoloPgm = data['solo-presets'] !== undefined
+      ? data['solo-presets']
+      : (data['solo-pgm'] !== undefined ? data['solo-pgm'] : data.soloPgm);
     if (Array.isArray(rawSoloPgm)) {
       this.soloPresetPgms = rawSoloPgm
         .map((item) => (item !== undefined && item !== null ? String(item).trim() : ''))
@@ -39,8 +41,9 @@ class Device {
     this.sceneCc = Number.isInteger(sceneCcValue) && sceneCcValue >= 0 && sceneCcValue <= 127
       ? sceneCcValue
       : null;
-    this.effects = Array.isArray(data.effects)
-      ? data.effects.map((group) => {
+    const rawEffectsCc = data['effects-cc'] !== undefined ? data['effects-cc'] : data.effects;
+    this.effectsCc = Array.isArray(rawEffectsCc)
+      ? rawEffectsCc.map((group) => {
           if (Array.isArray(group)) {
             return group.map((cc) => Number(cc)).filter(Number.isFinite);
           }
@@ -55,7 +58,7 @@ class Device {
       : [];
     const bankSizeValue = Number(data['bank-size'] ?? data.bankSize);
     this.bankSize = Number.isFinite(bankSizeValue) && bankSizeValue > 0 ? bankSizeValue : null;
-    console.log(`Device created: name="${this.name}", id="${this.id}", description="${this.description}", tunerCc="${this.tunerCc}", effectGroupCount="${this.effects.length}", bankSize="${this.bankSize ?? 'n/a'}"`);
+    console.log(`Device created: name="${this.name}", id="${this.id}", description="${this.description}", tunerCc="${this.tunerCc}", effectGroupCount="${this.effectsCc.length}", bankSize="${this.bankSize ?? 'n/a'}"`);
     const midiOutIds = data['midi-out-id'] || data.midiOutId || [];
     this.midiOutIds = Array.isArray(midiOutIds)
       ? midiOutIds.filter(Boolean).map(String)
@@ -170,11 +173,11 @@ class Device {
   }
 
   getEffectGroupCount() {
-    return Array.isArray(this.effects) ? this.effects.length : 0;
+    return Array.isArray(this.effectsCc) ? this.effectsCc.length : 0;
   }
 
   getEffectGroupCcNums(groupIndex) {
-    const groups = Array.isArray(this.effects) ? this.effects : [];
+    const groups = Array.isArray(this.effectsCc) ? this.effectsCc : [];
     const group = groups[groupIndex];
     return Array.isArray(group)
       ? group.map((cc) => Number(cc)).filter(Number.isFinite)
@@ -833,7 +836,7 @@ class PresetsAndSetlists {
   validate() {
     const warnings = [];
 
-    // Check 1: Device solo-pgm references undefined preset
+    // Check 1: Device solo-presets references undefined preset
     for (let i = 0; i < this.devices.length; i++) {
       const device = this.devices[i];
       const soloPgms = Array.isArray(device.soloPresetPgms) && device.soloPresetPgms.length > 0
@@ -844,7 +847,7 @@ class PresetsAndSetlists {
         if (soloPgm && !device.findPresetByPgm(soloPgm)) {
           warnings.push({
             type: 'UNDEFINED_SOLO_PRESET',
-            message: `Device "${device.name}" (${device.id}) defines solo-pgm "${soloPgm}" which is not defined in its presets`,
+            message: `Device "${device.name}" (${device.id}) defines solo-presets "${soloPgm}" which is not defined in its presets`,
             details: {
               deviceId: device.id,
               deviceName: device.name,
@@ -919,7 +922,7 @@ class PresetsAndSetlists {
     if (undefinedSoloPresets.length > 0) {
       console.error(`\n📍 ${undefinedSoloPresets.length} Undefined Solo Preset(s):`);
       undefinedSoloPresets.forEach((warning, index) => {
-        console.error(`  [${index + 1}] Device "${warning.details.deviceName}" (${warning.details.deviceId}) references solo-pgm "${warning.details.soloPresetPgm}" which is not defined in its presets`);
+        console.error(`  [${index + 1}] Device "${warning.details.deviceName}" (${warning.details.deviceId}) references solo-presets "${warning.details.soloPresetPgm}" which is not defined in its presets`);
       });
     }
 
@@ -949,7 +952,8 @@ class PresetsAndSetlists {
   }
 
   /**
-   * Load setlists from a JSON file (for Node.js)
+   * Load setlists from a JSON file (for Node.js and Browser)
+   * Resolves string entries in `data.devices` from `devices/<id>.json`.
    * @static
    */
   static async loadFromFile(filePath) {
@@ -958,13 +962,36 @@ class PresetsAndSetlists {
       const fs = require('fs');
       const path = require('path');
       const fullPath = path.isAbsolute(filePath) ? filePath : path.join(process.cwd(), filePath);
+      const baseDir = path.dirname(fullPath);
       const data = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+      if (Array.isArray(data.devices)) {
+        data.devices = data.devices.map((entry) => {
+          if (typeof entry === 'string') {
+            const devPath = path.join(baseDir, 'devices', `${entry}.json`);
+            return JSON.parse(fs.readFileSync(devPath, 'utf8'));
+          }
+          return entry;
+        });
+      }
       return new PresetsAndSetlists(data);
     } else if (typeof fetch !== 'undefined') {
-      // Browser environment
-      const response = await fetch(filePath);
+      // Browser environment (bypass HTTP cache so edits to Setlist.json / devices/*.json take effect on reload)
+      const response = await fetch(filePath, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
+      if (Array.isArray(data.devices)) {
+        const lastSlash = filePath.lastIndexOf('/');
+        const basePrefix = lastSlash >= 0 ? filePath.slice(0, lastSlash + 1) : '';
+        data.devices = await Promise.all(data.devices.map(async (entry) => {
+          if (typeof entry === 'string') {
+            const devUrl = `${basePrefix}devices/${encodeURIComponent(entry)}.json`;
+            const devResp = await fetch(devUrl, { cache: 'no-store' });
+            if (!devResp.ok) throw new Error(`HTTP ${devResp.status} loading ${devUrl}`);
+            return await devResp.json();
+          }
+          return entry;
+        }));
+      }
       return new PresetsAndSetlists(data);
     } else {
       throw new Error('Unable to load file: no file system or fetch available');

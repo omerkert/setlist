@@ -3,8 +3,8 @@ const { Setlists } = require('./SetlistModels');
 
 const data = {
   devices: [
-    { name: 'Kemper Profiler Player', id: 'kp', 'midi-out-id': ['profiler'], 'solo-pgm': '2-4', presets: [{ pgm: '2-4', label: 'Kemper preset' }] },
-    { name: 'Valeton GP-150', id: 'gp', 'midi-out-id': ['GP-150 MIDI'], 'solo-pgm': '2-4', presets: [{ pgm: '2-4', label: 'GP preset' }] }
+    { name: 'Kemper Profiler Player', id: 'kp', 'midi-out-id': ['profiler'], 'solo-presets': '2-4', presets: [{ pgm: '2-4', label: 'Kemper preset' }] },
+    { name: 'Valeton GP-150', id: 'gp', 'midi-out-id': ['GP-150 MIDI'], 'solo-presets': '2-4', presets: [{ pgm: '2-4', label: 'GP preset' }] }
   ],
   bands: [{ name: 'Band', setlists: [{ name: 'Solo', songs: [{ title: 'Song' }] }] }]
 };
@@ -35,7 +35,7 @@ assert.strictEqual(setlist.getSoloPgmForDevice(model.getCurrentDevice(), model),
 // Test undefined solo-pgm validation warning
 const invalidSoloModel = new Setlists({
   devices: [
-    { name: 'Valeton GP-150', id: 'gp', 'solo-pgm': '70', presets: [{ pgm: '63', label: 'A2 SOLO' }] }
+    { name: 'Valeton GP-150', id: 'gp', 'solo-presets': '70', presets: [{ pgm: '63', label: 'A2 SOLO' }] }
   ],
   bands: []
 });

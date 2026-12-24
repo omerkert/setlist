@@ -3647,6 +3647,71 @@ function exportToCsv() {
   addDiag('SYS', `Exported ${list.length} presets to CSV spreadsheet.`);
 }
 
+function getSetlistEffectShortCode(fx) {
+  if (!fx || fx.id === 'empty' || fx.category === 'empty') return '';
+  const map = {
+    compressor: 'CMP',
+    tremolo: 'TRM',
+    boost: 'BST',
+    distortion: 'DIS',
+    overdrive: 'DIS',
+    fuzz: 'DIS',
+    phaser: 'PHA',
+    vibe: 'PHA',
+    flanger: 'FLA',
+    chorus: 'CHR',
+    rotary: 'CHR',
+    vibrato: 'CHR',
+    delay: 'DLY',
+    reverb: 'REV',
+    eq: 'EQ',
+    wah: 'WAH',
+    filter: 'NG',
+    pitch: 'PIT',
+    transpose: 'PIT'
+  };
+  if (map[fx.category]) return map[fx.category];
+  return (fx.name || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase();
+}
+
+function buildKpPresetsExport(presetsInput) {
+  const list = (presetsInput || state.presets)
+    .filter(p => p !== undefined && p !== null)
+    .slice()
+    .sort((a, b) => a.num - b.num);
+
+  return list.map(p => {
+    ensurePresetEffects(p);
+    const bank = p.bank || Math.ceil(p.num / 5);
+    const slot = p.slot || (((p.num - 1) % 5) + 1);
+    const pgm = `${bank}-${slot}`;
+
+    if (p.isEmpty) {
+      return { pgm, label: '' };
+    }
+
+    const fx = p.effects;
+    const fxRow1 = [
+      { 'PRE-BST': (p.fixedPre && p.fixedPre.pureBoost && p.fixedPre.pureBoost.on) ? 1 : 0 },
+      { 'PST-BST': 0 },
+      { 'CHR': (p.fixedPre && p.fixedPre.vintageChorus && p.fixedPre.vintageChorus.on) ? 1 : 0 },
+      { 'DLY': 0 }
+    ];
+    const fxRow2 = ['a', 'b', 'c', 'd', 'x', 'mod', 'dly', 'rev'].map(k => {
+      const slotFx = fx[k];
+      const code = getSetlistEffectShortCode(slotFx);
+      const val = (slotFx && slotFx.id !== 'empty' && slotFx.category !== 'empty' && slotFx.on) ? 1 : 0;
+      return { [code]: val };
+    });
+
+    return {
+      pgm,
+      label: p.name || `Rig ${bank}-${slot}`,
+      effects: [fxRow1, fxRow2]
+    };
+  });
+}
+
 function exportToSetlistFormat() {
   const list = state.presets.filter(p => p !== undefined && p !== null);
   if (list.length === 0) {
@@ -3654,43 +3719,13 @@ function exportToSetlistFormat() {
     return;
   }
 
-  // Format matching the Setlist.json "presets" array schema:
-  // { "pgm": "1-1", "label": "AC20 CLN CMP", "effects": [ [ ... ], [ ... ] ] }
-  const formatted = list.map(p => {
-    ensurePresetEffects(p);
-    const bank = p.bank || Math.ceil(p.num / 5);
-    const slot = p.slot || (((p.num - 1) % 5) + 1);
-
-    // Effects row 2 matches stomps: A, B, C, D, X, MOD, DLY, REV
-    const fx = p.effects;
-    const fxRow2 = [
-      { [fx.a.name.slice(0, 3).toUpperCase()]: fx.a.on ? 1 : 0 },
-      { [fx.b.name.slice(0, 3).toUpperCase()]: fx.b.on ? 1 : 0 },
-      { [fx.c.name.slice(0, 3).toUpperCase()]: fx.c.on ? 1 : 0 },
-      { [fx.d.name.slice(0, 3).toUpperCase()]: fx.d.on ? 1 : 0 },
-      { [fx.x.name.slice(0, 3).toUpperCase()]: fx.x.on ? 1 : 0 },
-      { [fx.mod.name.slice(0, 3).toUpperCase()]: fx.mod.on ? 1 : 0 },
-      { [fx.dly.name.slice(0, 3).toUpperCase()]: fx.dly.on ? 1 : 0 },
-      { [fx.rev.name.slice(0, 3).toUpperCase()]: fx.rev.on ? 1 : 0 }
-    ];
-
-    const entry = {
-      pgm: `${bank}-${slot}`,
-      label: p.name || `Rig ${bank}-${slot}`,
-      effects: [
-        [{ "PRE-BST": 0 }, { "PST-BST": 0 }, { "CHR": 0 }, { "DLY": 0 }],
-        fxRow2
-      ]
-    };
-    if (p.amp) entry.amp = p.amp;
-    if (p.gain !== null && p.gain !== undefined) entry.gain = p.gain;
-    return entry;
-  });
+  // Format matching devices/kp.json "presets" array schema
+  const formatted = buildKpPresetsExport(list);
 
   const jsonText = JSON.stringify(formatted, null, 2);
   navigator.clipboard.writeText(jsonText).then(() => {
-    alert(`Copied ${formatted.length} presets to clipboard in Setlist.json format!\n\nYou can now paste this directly into the "presets" array of your Setlist.json.`);
-    addDiag('SYS', `Copied ${formatted.length} presets in Setlist.json format to clipboard.`);
+    alert(`Copied ${formatted.length} presets to clipboard in kp.json format!\n\nYou can now paste this directly into the "presets" array of devices/kp.json.`);
+    addDiag('SYS', `Copied ${formatted.length} presets in kp.json format to clipboard.`);
   }).catch(err => {
     console.error('Clipboard copy failed:', err);
     // Fallback: download as json
@@ -3823,13 +3858,21 @@ function parseAndImportRigManagerCsv(csvText, fileName) {
 
 async function loadFromWorkspaceSetlistJson() {
   try {
-    let res = await fetch('Setlist.json').catch(() => null);
-    if (!res || !res.ok) res = await fetch('../Setlist.json').catch(() => null);
-    if (!res.ok) throw new Error('HTTP ' + res.status + ' (' + res.statusText + ')');
-    const data = await res.json();
-    const kp = data.devices && data.devices.find(d => d.name && d.name.toLowerCase().includes('kemper'));
+    let kp = null;
+    // Try loading devices/kp.json directly first
+    let kpRes = await fetch('devices/kp.json').catch(() => null);
+    if (!kpRes || !kpRes.ok) kpRes = await fetch('../devices/kp.json').catch(() => null);
+    if (kpRes && kpRes.ok) {
+      kp = await kpRes.json();
+    } else {
+      let res = await fetch('Setlist.json').catch(() => null);
+      if (!res || !res.ok) res = await fetch('../Setlist.json').catch(() => null);
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' (' + res.statusText + ')');
+      const data = await res.json();
+      kp = data.devices && data.devices.find(d => d && typeof d === 'object' && d.name && d.name.toLowerCase().includes('kemper'));
+    }
     if (!kp || !Array.isArray(kp.presets) || kp.presets.length === 0) {
-      alert('Setlist.json was read, but no Kemper Profiler Player presets were found.');
+      alert('devices/kp.json was read, but no Kemper Profiler Player presets were found.');
       return;
     }
 

@@ -1,0 +1,317 @@
+{
+  "name": "Valeton GP-150",
+  "id": "gp",
+  "description": "TODO: effects are currently only switched OFF but not toggled",
+  "midi-out-id": [
+    "GP-150 MIDI"
+  ],
+  "tuner-cc": "60",
+  "solo-presets": [
+    "60",
+    "61",
+    "62"
+  ],
+  "effects-cc": [
+    [
+      49,
+      51,
+      55,
+      56,
+      57
+    ]
+  ],
+  "bank-size": 5,
+  "presets": [
+    {
+      "pgm": "1",
+      "label": "ACC Taylor"
+    },
+    {
+      "pgm": "2",
+      "label": "CLN J8"
+    },
+    {
+      "pgm": "3",
+      "label": "UCL J8"
+    },
+    {
+      "pgm": "4",
+      "label": "ODR J8",
+      "effects": [
+        [
+          {
+            "PRE": 0
+          },
+          {
+            "DST": 0
+          },
+          {
+            "EQ": 0
+          },
+          {
+            "MOD": 0
+          },
+          {
+            "DLY": 0
+          }
+        ]
+      ]
+    },
+    {
+      "pgm": "5",
+      "label": "SOLO J8"
+    },
+    {
+      "pgm": "6",
+      "label": "CLN A1 REV"
+    },
+    {
+      "pgm": "7",
+      "label": "CLN A1 Matchl"
+    },
+    {
+      "pgm": "8",
+      "label": "SOLO Soldano"
+    },
+    {
+      "pgm": "9",
+      "label": "UCL ST HW"
+    },
+    {
+      "pgm": "10",
+      "label": "ODR ST HW"
+    },
+    {
+      "pgm": "11",
+      "label": "Brickwall"
+    },
+    {
+      "pgm": "12",
+      "label": "Tage wie diese"
+    },
+    {
+      "pgm": "13",
+      "label": "Shut up and Dance"
+    },
+    {
+      "pgm": "14",
+      "label": ""
+    },
+    {
+      "pgm": "15",
+      "label": ""
+    },
+    {
+      "pgm": "16",
+      "label": ""
+    },
+    {
+      "pgm": "17",
+      "label": ""
+    },
+    {
+      "pgm": "18",
+      "label": ""
+    },
+    {
+      "pgm": "19",
+      "label": ""
+    },
+    {
+      "pgm": "20",
+      "label": ""
+    },
+    {
+      "pgm": "21",
+      "label": ""
+    },
+    {
+      "pgm": "22",
+      "label": ""
+    },
+    {
+      "pgm": "23",
+      "label": ""
+    },
+    {
+      "pgm": "24",
+      "label": ""
+    },
+    {
+      "pgm": "25",
+      "label": ""
+    },
+    {
+      "pgm": "26",
+      "label": "HIG EV51"
+    },
+    {
+      "pgm": "27",
+      "label": "CLN ST HW"
+    },
+    {
+      "pgm": "28",
+      "label": "UCL ST HW"
+    },
+    {
+      "pgm": "29",
+      "label": "ODR ST HW"
+    },
+    {
+      "pgm": "30",
+      "label": "ODR J9"
+    },
+    {
+      "pgm": "31",
+      "label": "CLN ST SO100"
+    },
+    {
+      "pgm": "32",
+      "label": "UCL ST SO100"
+    },
+    {
+      "pgm": "33",
+      "label": "ODR ST SO100"
+    },
+    {
+      "pgm": "34",
+      "label": "HIG ST SO100"
+    },
+    {
+      "pgm": "35",
+      "label": "ODR SO100"
+    },
+    {
+      "pgm": "36",
+      "label": "A1 CLN Matchl"
+    },
+    {
+      "pgm": "37",
+      "label": "A1 UCL ARC"
+    },
+    {
+      "pgm": "38",
+      "label": "A1 CLN EV53"
+    },
+    {
+      "pgm": "39",
+      "label": "A1 UCL EV53"
+    },
+    {
+      "pgm": "40",
+      "label": "A1 CLN REV"
+    },
+    {
+      "pgm": "41",
+      "label": ""
+    },
+    {
+      "pgm": "42",
+      "label": ""
+    },
+    {
+      "pgm": "43",
+      "label": ""
+    },
+    {
+      "pgm": "44",
+      "label": ""
+    },
+    {
+      "pgm": "45",
+      "label": "SA2 DS CLN"
+    },
+    {
+      "pgm": "46",
+      "label": "SA2 DS UCL"
+    },
+    {
+      "pgm": "47",
+      "label": "SA2 DS ODR"
+    },
+    {
+      "pgm": "48",
+      "label": "CLN Funk"
+    },
+    {
+      "pgm": "49",
+      "label": "SOLO J8"
+    },
+    {
+      "pgm": "50",
+      "label": "CLN J8"
+    },
+    {
+      "pgm": "51",
+      "label": "UCL J8"
+    },
+    {
+      "pgm": "52",
+      "label": "ODR J8 BPU"
+    },
+    {
+      "pgm": "53",
+      "label": "SOLO J8"
+    },
+    {
+      "pgm": "54",
+      "label": "Don't know why"
+    },
+    {
+      "pgm": "55",
+      "label": "..."
+    },
+    {
+      "pgm": "56",
+      "label": "A2 FUNK"
+    },
+    {
+      "pgm": "57",
+      "label": "A2 CLN"
+    },
+    {
+      "pgm": "58",
+      "label": "A2 UCL"
+    },
+    {
+      "pgm": "59",
+      "label": "A2 DRV"
+    },
+    {
+      "pgm": "60",
+      "label": "A2 SOLO +5"
+    },
+    {
+      "pgm": "61",
+      "label": "A2 SOLO +3"
+    },
+    {
+      "pgm": "62",
+      "label": "A2 SOLO CLN"
+    },
+    {
+      "pgm": "63",
+      "label": "..."
+    },
+    {
+      "pgm": "64",
+      "label": "Don't know why"
+    },
+    {
+      "pgm": "65",
+      "label": "Don't start now"
+    },
+    {
+      "pgm": "66",
+      "label": "Get LUCKY"
+    },
+    {
+      "pgm": "67",
+      "label": "The Door"
+    },
+    {
+      "pgm": "68",
+      "label": "Million Times"
+    }
+  ]
+}
