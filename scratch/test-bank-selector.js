@@ -88,11 +88,23 @@ const code = fs.readFileSync('rig-player/rig-player.js', 'utf8')
   .replace('const DEFAULT_PRESETS = [', 'global.DEFAULT_PRESETS = [');
 eval(code);
 
-console.log('--- Test 1: Bank Selector HTML (Tier 1-10) ---');
+function seedPresets(count) {
+  state.presets = [];
+  for (let i = 1; i <= count; i++) {
+    state.presets[i] = { num: i, bank: Math.ceil(i / 5), slot: ((i - 1) % 5) + 1, name: `Preset #${i}` };
+  }
+}
+
+console.log('--- Test 1: Bank Selector HTML (Tier 1-10, 20 Banks Loaded) ---');
+seedPresets(100);
 setBankTier(1);
 const htmlTier1 = buildBankSelectorHtml(1);
-if (!htmlTier1.includes('1–10') || !htmlTier1.includes('11–20') || !htmlTier1.includes('21–30') || !htmlTier1.includes('31–40') || !htmlTier1.includes('41–50')) {
-  console.error('FAIL: Missing tier buttons 1–10 .. 41–50');
+if (!htmlTier1.includes('1–10') || !htmlTier1.includes('11–20')) {
+  console.error('FAIL: Missing tier buttons 1–10 or 11–20');
+  process.exit(1);
+}
+if (htmlTier1.includes('21–30') || htmlTier1.includes('31–40') || htmlTier1.includes('41–50')) {
+  console.error('FAIL: Unloaded tier buttons 21–30..41–50 should not be shown when only 20 banks are loaded');
   process.exit(1);
 }
 if (!htmlTier1.includes('B1') || !htmlTier1.includes('B10')) {
@@ -157,7 +169,8 @@ if (!css.includes('.bank-row') || !css.includes('flex-wrap: nowrap;')) {
 }
 console.log('PASS: CSS enforces flex-wrap: nowrap for single row layout!');
 
-console.log('\n--- Test 6: Tiers 21–30, 31–40, 41–50 ---');
+console.log('\n--- Test 6: Tiers 21–30, 31–40, 41–50 (50 Banks Loaded) ---');
+seedPresets(250);
 setBankTier(21);
 const htmlTier21 = buildBankSelectorHtml(1);
 if (!htmlTier21.match(/>\s*B21\s*</) || !htmlTier21.match(/>\s*B30\s*</)) {
@@ -172,7 +185,8 @@ if (!htmlAfterB41.includes('B41') || !htmlAfterB41.includes('bank-pill active" o
 }
 console.log('PASS: Tiers 21–30, 31–40, 41–50 and auto-alignment work!');
 
-console.log('\n--- Test 7: Tiers 51–60 .. 91–100 ---');
+console.log('\n--- Test 7: Tiers 51–60 .. 91–100 (100 Banks Loaded) ---');
+seedPresets(500);
 setBankTier(91);
 const htmlTier91 = buildBankSelectorHtml(1);
 if (!htmlTier91.includes('51–60') || !htmlTier91.includes('91–100')) {

@@ -1463,12 +1463,12 @@
     .effect-pedal {
       background: #121826;
       border: 2px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
+      border-radius: 12px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       position: relative;
       overflow: hidden;
@@ -1489,6 +1489,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
     }
 
     .pedal-slot-id {
@@ -1507,19 +1508,20 @@
       letter-spacing: 0.08em;
       padding: 2px 7px;
       border-radius: 999px;
+      flex-shrink: 0;
       transition: all 0.2s;
     }
 
     .pedal-name {
-      font-size: 15px;
+      font-size: 13px;
       font-weight: 800;
       color: #e2e8f0;
-      text-align: center;
-      line-height: 1.25;
-      min-height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      text-align: left;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
       transition: color 0.2s, text-shadow 0.2s;
     }
 
@@ -1537,13 +1539,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      margin: 4px 0;
+      gap: 6px;
+      margin: 2px 0;
     }
 
     .stomp-led {
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       border: 1px solid rgba(0, 0, 0, 0.8);
       background: #1e2738;
@@ -1552,12 +1554,12 @@
     }
 
     .stomp-button {
-      width: 68px;
-      height: 68px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #475569, #1e293b 70%, #0f172a);
-      border: 3px solid #64748b;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+      border: 2px solid #64748b;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7), inset 0 2px 4px rgba(255, 255, 255, 0.25);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -1576,8 +1578,8 @@
     }
 
     .stomp-inner-bezel {
-      width: 42px;
-      height: 42px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #64748b, #334155);
       border: 1px solid rgba(255, 255, 255, 0.25);
@@ -1587,8 +1589,8 @@
     }
 
     .stomp-inner-center {
-      width: 22px;
-      height: 22px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       background: #1e293b;
       border: 1px solid rgba(0, 0, 0, 0.5);
@@ -1706,6 +1708,19 @@
       text-align: right;
       flex-shrink: 0;
       line-height: 1.2;
+    }
+
+    .pedal-mode-select {
+      flex: 1;
+      min-width: 0;
+      background: #0f172a;
+      color: var(--fg);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     /* Slider accent highlights by effect color */
@@ -2161,6 +2176,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
     }
 
     .fixed-slot-id {
@@ -2176,11 +2192,11 @@
       font-size: 13px;
       font-weight: 800;
       color: #e2e8f0;
-      text-align: center;
-      min-height: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
       line-height: 1.2;
       transition: color 0.2s;
     }

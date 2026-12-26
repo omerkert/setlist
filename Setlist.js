@@ -387,11 +387,13 @@
       if (Array.isArray(preset.fixEffects)) rawGroups.push(preset.fixEffects);
       if (Array.isArray(preset.modEffects)) rawGroups.push(preset.modEffects);
     }
-    return rawGroups.filter((group) => {
-      if (!Array.isArray(group)) return false;
-      const entries = normalizeEffectEntries(group);
-      return entries.some((entry) => !entry.isDisabled);
-    });
+    return rawGroups
+      .map((group, rawIdx) => ({ ccGroupIndex: rawIdx, group }))
+      .filter(({ group }) => {
+        if (!Array.isArray(group) || group.length === 0) return false;
+        const entries = normalizeEffectEntries(group);
+        return entries.some((entry) => !entry.isDisabled);
+      });
   }
 
   function getEffectGroupCcNum(groupIndex, index) {
@@ -608,7 +610,9 @@
   function renderEffectGroup(preset, groupIndex) {
     els.effectButtonsBar.innerHTML = '';
     const presetEffectGroups = getPresetEffectGroups(preset);
-    const groupConfig = presetEffectGroups[groupIndex];
+    const groupEntry = presetEffectGroups[groupIndex];
+    const groupConfig = groupEntry ? groupEntry.group : null;
+    const ccGroupIndex = groupEntry ? groupEntry.ccGroupIndex : groupIndex;
     const entries = normalizeEffectEntries(groupConfig, 'E');
 
     if (entries.length === 0) {
@@ -649,7 +653,7 @@
 
       if (!isDisabled) {
         btn.addEventListener('click', () => {
-          const ccNum = getEffectGroupCcNum(groupIndex, itemIndex);
+          const ccNum = getEffectGroupCcNum(ccGroupIndex, itemIndex);
           const nextState = btn.getAttribute('aria-pressed') === 'true' ? 'false' : 'true';
           btn.setAttribute('aria-pressed', nextState);
           const turningOn = nextState === 'true';

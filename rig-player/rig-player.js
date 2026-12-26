@@ -459,6 +459,59 @@ function scheduleSavePresets() {
   }, 400);
 }
 
+const WAH_PEDAL_MODES = [
+  'Off',
+  'On',
+  'Bypass @ Stop',
+  'Bypass @ Heel',
+  'Bypass @ Toe',
+  'Touch'
+];
+
+// Parameters per Fixed Effect on Kemper Address Page 5 (0x05)
+const FIXED_EFFECT_PARAM_DEFS = {
+  transpose: [
+    { key: 'pitch', label: 'Pitch', min: -36, max: 36, step: 1, default: 0, unit: 'st', pageParam: 0x02 }
+  ],
+  noiseGate: [
+    { key: 'intensity', label: 'Threshold', min: 0, max: 10, step: 0.1, default: 3.0, unit: '', pageParam: 0x07 },
+    { key: 'thresh', label: 'Decay', min: 0, max: 10, step: 0.1, default: 5.0, unit: '', pageParam: 0x08 }
+  ],
+  compressor: [
+    { key: 'intensity', label: 'Threshold', min: 0, max: 10, step: 0.1, default: 4.5, unit: '', pageParam: 0x0C }
+  ],
+  pureBoost: [
+    { key: 'volume', label: 'Volume', min: -12, max: 12, step: 0.5, default: 4.0, unit: 'dB', pageParam: 0x11 }
+  ],
+  wah: [],
+  vintageChorus: [
+    { key: 'rate', label: 'Rate', min: 0, max: 10, step: 0.1, default: 4.0, unit: '', pageParam: 0x1B },
+    { key: 'depth', label: 'Depth', min: 0, max: 10, step: 0.1, default: 5.0, unit: '', pageParam: 0x1C }
+  ],
+  airChorus: [
+    { key: 'depth', label: 'Depth', min: 0, max: 10, step: 0.1, default: 5.0, unit: '', pageParam: 0x25 },
+    { key: 'mix', label: 'Mix', min: 0, max: 100, step: 1, default: 100, unit: '%', pageParam: 0x27 }
+  ],
+  doubleTracker: [
+    { key: 'detune', label: 'Detune', min: 0, max: 10, step: 0.1, default: 3.5, unit: '', pageParam: 0x2A },
+    { key: 'stereo', label: 'Stereo', min: -200, max: 200, step: 1, default: 100, unit: '%', pageParam: 0x2C }
+  ]
+};
+
+function findFixedEffectParamByAddr(paramAddr) {
+  const preKeys = ['transpose', 'noiseGate', 'compressor', 'pureBoost', 'wah', 'vintageChorus'];
+  const postKeys = ['airChorus', 'doubleTracker'];
+  for (const k of preKeys) {
+    const def = (FIXED_EFFECT_PARAM_DEFS[k] || []).find(d => d.pageParam === paramAddr);
+    if (def) return { sectionType: 'pre', fxKey: k, def };
+  }
+  for (const k of postKeys) {
+    const def = (FIXED_EFFECT_PARAM_DEFS[k] || []).find(d => d.pageParam === paramAddr);
+    if (def) return { sectionType: 'post', fxKey: k, def };
+  }
+  return null;
+}
+
 // Helper to ensure preset has 6 Fixed Pre, 8 Flexible (4 Pre + 4 Post), and 2 Fixed Post effect slots
 function ensurePresetEffects(p) {
   const gain = p.gain !== null && p.gain !== undefined ? p.gain : 3.5;
@@ -530,6 +583,9 @@ function ensurePresetEffects(p) {
       p.fixedPre.wah.category = 'wah';
       p.fixedPre.wah.color = 'amber';
       p.fixedPre.wah.cc = 1;
+      if (p.fixedPre.wah.pedalMode === undefined || p.fixedPre.wah.pedalMode === null) {
+        p.fixedPre.wah.pedalMode = 2; // Bypass @ Stop
+      }
     }
     if (p.fixedPre.vintageChorus) {
       p.fixedPre.vintageChorus.page = 0x05;
@@ -566,6 +622,28 @@ function ensurePresetEffects(p) {
       p.fixedPost.doubleTracker.color = 'cyan';
     }
   }
+
+  // Ensure each Fixed Pre/Post effect has initialized params for its 2 sliders
+  ['transpose', 'noiseGate', 'compressor', 'pureBoost', 'wah', 'vintageChorus'].forEach(k => {
+    const fx = p.fixedPre && p.fixedPre[k];
+    if (!fx) return;
+    if (!fx.params) fx.params = {};
+    (FIXED_EFFECT_PARAM_DEFS[k] || []).forEach(d => {
+      if (fx.params[d.key] === undefined || fx.params[d.key] === null) {
+        fx.params[d.key] = d.default;
+      }
+    });
+  });
+  ['airChorus', 'doubleTracker'].forEach(k => {
+    const fx = p.fixedPost && p.fixedPost[k];
+    if (!fx) return;
+    if (!fx.params) fx.params = {};
+    (FIXED_EFFECT_PARAM_DEFS[k] || []).forEach(d => {
+      if (fx.params[d.key] === undefined || fx.params[d.key] === null) {
+        fx.params[d.key] = d.default;
+      }
+    });
+  });
 
   // 3. Flexible Stomps & Effects (4 Pre: A, B, C, D and 4 Post: X, MOD, DLY, REV)
   if (!p.effects || !p.effects.a) {
@@ -747,12 +825,7 @@ function ensurePresetEffects(p) {
 
   // 4. Per-rig Effect Buttons I-IIII (CC #75..78)
   if (!Array.isArray(p.effectButtons) || p.effectButtons.length !== 4) {
-    p.effectButtons = [
-      { label: 'FX1', on: false, cc: 75 },
-      { label: 'FX2', on: false, cc: 76 },
-      { label: 'FX3', on: false, cc: 77 },
-      { label: 'FX4', on: false, cc: 78 }
-    ];
+    p.effectButtons = getConfiguredEffectButtons(p);
   } else {
     p.effectButtons = p.effectButtons.map((b, idx) => ({
       label: (b && b.label !== undefined) ? String(b.label) : `FX${idx + 1}`,
@@ -762,8 +835,81 @@ function ensurePresetEffects(p) {
   }
 }
 
+function normalizeEffectButtonEntry(entry, idx, existingBtn) {
+  const fallbackOn = existingBtn ? Boolean(existingBtn.on) : false;
+  if (typeof entry === 'string') {
+    return { label: entry, on: fallbackOn, cc: 75 + idx };
+  }
+  if (entry && typeof entry === 'object') {
+    return {
+      label: entry.label !== undefined ? String(entry.label) : `FX${idx + 1}`,
+      on: typeof entry.on === 'boolean' ? entry.on : fallbackOn,
+      cc: 75 + idx
+    };
+  }
+  return { label: `FX${idx + 1}`, on: fallbackOn, cc: 75 + idx };
+}
+
+function getConfiguredEffectButtons(p, existingButtons) {
+  const cfg = state.rigPlayerConfig && state.rigPlayerConfig.effectButtons;
+  const bank = p.bank || Math.ceil(p.num / 5);
+  const slot = p.slot || (((p.num - 1) % 5) + 1);
+  const pgmKey = `${bank}-${slot}`;
+  const numKey = String(p.num);
+
+  let rawList = null;
+  if (cfg && cfg.presets) {
+    if (Array.isArray(cfg.presets[pgmKey])) {
+      rawList = cfg.presets[pgmKey];
+    } else if (Array.isArray(cfg.presets[numKey])) {
+      rawList = cfg.presets[numKey];
+    }
+  }
+  if (!rawList && cfg && Array.isArray(cfg.default)) {
+    rawList = cfg.default;
+  }
+
+  const prev = Array.isArray(existingButtons) ? existingButtons : [];
+  return [0, 1, 2, 3].map(idx => {
+    const entry = rawList && rawList[idx] !== undefined ? rawList[idx] : `FX${idx + 1}`;
+    return normalizeEffectButtonEntry(entry, idx, prev[idx]);
+  });
+}
+
+function applyRigPlayerConfig(config) {
+  state.rigPlayerConfig = config || null;
+  if (!state.rigPlayerConfig) return;
+
+  state.presets.forEach(p => {
+    if (!p) return;
+    p.effectButtons = getConfiguredEffectButtons(p, p.effectButtons);
+  });
+
+  if (state.currentMainTab === 'active-preset') {
+    renderPresetsView();
+  }
+}
+
+async function loadRigPlayerConfig() {
+  try {
+    let res = await fetch('rig-player.json').catch(() => null);
+    if (!res || !res.ok) res = await fetch('rig-player/rig-player.json').catch(() => null);
+    if (!res || !res.ok) return;
+
+    const cfg = await res.json();
+    applyRigPlayerConfig(cfg);
+    const overrideCount = cfg && cfg.effectButtons && cfg.effectButtons.presets
+      ? Object.keys(cfg.effectButtons.presets).length
+      : 0;
+    addDiag('SYS', `Loaded rig-player.json (${overrideCount} per-preset Effect Button configs).`);
+  } catch (err) {
+    console.warn('Could not load rig-player.json:', err);
+  }
+}
+
 // ── Application State ────────────────────────────────────────────────────────
 const state = {
+  rigPlayerConfig: null,
   midiAccess: null,
   inPort: null,
   outPort: null,
@@ -958,6 +1104,7 @@ const $ = id => document.getElementById(id);
 // ── Initialization ───────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
   loadSavedPresets();
+  loadRigPlayerConfig();
 
   // Restore saved tab or default to 'preset-list'
   let savedTab = 'preset-list';
@@ -1372,8 +1519,8 @@ function onIncomingMidiMessage(evt) {
       handleTunerParam(paramReply.page, paramReply.param, paramReply.rawVal);
       return;
     }
-    // Suppress background Kemper meter/sense pages (0x7C..0x7F) from flooding Diagnostic Monitor
-    if (paramReply.page >= 0x7C && !pendingExtractionResolver && !activeDetailResolver) {
+    // Suppress background Kemper meter/sense/tempo-LED pages (0x7C..0x7F) from flooding Diagnostic Monitor
+    if (paramReply.page >= 0x7C) {
       return;
     }
     addDiag('RX', `Param Reply [P:${paramReply.page} N:${paramReply.param}]: Raw ${paramReply.rawVal}`);
@@ -1824,7 +1971,7 @@ function loadPresetDetails(presetNum, options = {}) {
           }
         }
 
-        // Fixed Pre & Post effects (page 0x05)
+        // Fixed Pre & Post effects (page 0x05): on/off + 2 parameters each
         if (page === 0x05) {
           const fixedPreMap = {
             0x01: 'transpose', 0x06: 'noiseGate', 0x0B: 'compressor',
@@ -1836,9 +1983,28 @@ function loadPresetDetails(presetNum, options = {}) {
           if (fixedPreMap[param] && p.fixedPre && p.fixedPre[fixedPreMap[param]]) {
             p.fixedPre[fixedPreMap[param]].on = (rawVal > 0);
             updateFixedEffectCardDom('pre', presetNum, fixedPreMap[param], p.fixedPre[fixedPreMap[param]]);
+          } else if (param === 0x16 && p.fixedPre && p.fixedPre.wah) {
+            p.fixedPre.wah.pedalMode = Math.max(0, Math.min(WAH_PEDAL_MODES.length - 1, Math.round(rawVal)));
+            updateFixedEffectCardDom('pre', presetNum, 'wah', p.fixedPre.wah);
           } else if (fixedPostMap[param] && p.fixedPost && p.fixedPost[fixedPostMap[param]]) {
             p.fixedPost[fixedPostMap[param]].on = (rawVal > 0);
             updateFixedEffectCardDom('post', presetNum, fixedPostMap[param], p.fixedPost[fixedPostMap[param]]);
+          } else {
+            const match = findFixedEffectParamByAddr(param);
+            if (match) {
+              const targetFx = match.sectionType === 'pre'
+                ? (p.fixedPre && p.fixedPre[match.fxKey])
+                : (p.fixedPost && p.fixedPost[match.fxKey]);
+              if (targetFx) {
+                if (!targetFx.params) targetFx.params = {};
+                const def = match.def;
+                const rawScaled = def.min + (rawVal / 16383) * (def.max - def.min);
+                const stepped = Math.round(rawScaled / def.step) * def.step;
+                const clamped = Math.max(def.min, Math.min(def.max, def.step < 1 ? Number(stepped.toFixed(1)) : Math.round(stepped)));
+                targetFx.params[def.key] = clamped;
+                updateFixedEffectCardDom(match.sectionType, presetNum, match.fxKey, targetFx);
+              }
+            }
           }
         }
       }
@@ -1895,23 +2061,30 @@ function loadPresetDetails(presetNum, options = {}) {
       tOffset += 15;
     });
 
-    // Fixed Pre & Post blocks
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x01, 'Transpose on/off'); }, tOffset);
+    // Fixed Pre & Post blocks (on/off + 2 parameters each)
+    const fixedBlocksToQuery = [
+      { key: 'transpose', param: 0x01, label: 'Transpose' },
+      { key: 'noiseGate', param: 0x06, label: 'Noise Gate' },
+      { key: 'compressor', param: 0x0B, label: 'Compressor' },
+      { key: 'pureBoost', param: 0x10, label: 'Pure Boost' },
+      { key: 'wah', param: 0x15, label: 'Wah' },
+      { key: 'vintageChorus', param: 0x1A, label: 'Vintage Chorus' },
+      { key: 'airChorus', param: 0x24, label: 'Air Chorus' },
+      { key: 'doubleTracker', param: 0x29, label: 'Double Tracker' }
+    ];
+    fixedBlocksToQuery.forEach(blk => {
+      setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, blk.param, `${blk.label} on/off`); }, tOffset);
+      tOffset += 15;
+      if (blk.key === 'wah') {
+        setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x16, 'Wah Pedal Mode'); }, tOffset);
+        tOffset += 15;
+      }
+      (FIXED_EFFECT_PARAM_DEFS[blk.key] || []).forEach(def => {
+        setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, def.pageParam, `${blk.label} ${def.label}`); }, tOffset);
+        tOffset += 15;
+      });
+    });
     tOffset += 20;
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x06, 'Noise Gate on/off'); }, tOffset);
-    tOffset += 20;
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x0B, 'Compressor on/off'); }, tOffset);
-    tOffset += 20;
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x10, 'Pure Boost on/off'); }, tOffset);
-    tOffset += 20;
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x15, 'Wah on/off'); }, tOffset);
-    tOffset += 20;
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x1A, 'Vintage Chorus on/off'); }, tOffset);
-    tOffset += 20;
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x24, 'Air Chorus on/off'); }, tOffset);
-    tOffset += 20;
-    setTimeout(() => { if (detailLoadEpoch === currentEpoch) sendParamRequest(0x05, 0x29, 'Double Tracker on/off'); }, tOffset);
-    tOffset += 40;
 
     // Finish & update sync pill
     setTimeout(() => {
@@ -2063,9 +2236,23 @@ function selectBankOnly(bankNum) {
 
   updateBankSelectorsOnly(b);
 
-  const target = $(`bank-section-${b}`);
-  if (target && typeof target.scrollIntoView === 'function') {
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollTarget = () => {
+    const target = $(`bank-section-${b}`);
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      const maxLoaded = state.presets.reduce((max, p) => (p && p.num > max ? p.num : max), 0);
+      const maxBank = Math.ceil(maxLoaded / 5) || 0;
+      const msg = `Bank ${b} (presets ${(b - 1) * 5 + 1}–${b * 5}) is not loaded yet (currently loaded: Banks 1–${maxBank}). Increase the scan range or load from Setlist in 4. Etc.`;
+      addDiag('SYS', msg);
+      if (typeof alert === 'function') alert(msg);
+    }
+  };
+
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(scrollTarget);
+  } else {
+    scrollTarget();
   }
 }
 
@@ -2084,19 +2271,34 @@ function updateBankSelectorsOnly(overrideBank) {
   }
 }
 
+function getLoadedBankInfo() {
+  const loadedBanks = new Set();
+  let maxLoadedBank = 0;
+  state.presets.forEach(p => {
+    if (!p) return;
+    const b = p.bank || Math.ceil(p.num / 5);
+    if (b > 0) {
+      loadedBanks.add(b);
+      if (b > maxLoadedBank) maxLoadedBank = b;
+    }
+  });
+  return { loadedBanks, maxLoadedBank };
+}
+
 function buildBankSelectorHtml(activeBank) {
-  const tiers = [
-    { label: '1–10', start: 1, end: 10 },
-    { label: '11–20', start: 11, end: 20 },
-    { label: '21–30', start: 21, end: 30 },
-    { label: '31–40', start: 31, end: 40 },
-    { label: '41–50', start: 41, end: 50 },
-    { label: '51–60', start: 51, end: 60 },
-    { label: '61–70', start: 61, end: 70 },
-    { label: '71–80', start: 71, end: 80 },
-    { label: '81–90', start: 81, end: 90 },
-    { label: '91–100', start: 91, end: 100 }
-  ];
+  const { loadedBanks, maxLoadedBank } = getLoadedBankInfo();
+  const effectiveMaxBank = Math.max(maxLoadedBank, activeBank || 1, 1);
+  const maxTierStart = Math.floor((effectiveMaxBank - 1) / 10) * 10 + 1;
+
+  const tiers = [];
+  for (let start = 1; start <= maxTierStart; start += 10) {
+    const end = start + 9;
+    tiers.push({ label: `${start}–${end}`, start, end });
+  }
+
+  if (currentBankTierStart > maxTierStart) {
+    currentBankTierStart = Math.floor(((activeBank || 1) - 1) / 10) * 10 + 1;
+  }
 
   const tierBtnsHtml = tiers.map(t => {
     const isCurrentTier = currentBankTierStart === t.start;
@@ -2109,12 +2311,13 @@ function buildBankSelectorHtml(activeBank) {
         `;
   }).join('');
 
-  // Single row of 10 banks
+  // Single row of up to 10 loaded banks
   const rowStart = currentBankTierStart;
-  const rowEnd = rowStart + 9;
+  const rowEnd = Math.min(rowStart + 9, effectiveMaxBank);
 
   let rowHtml = '';
   for (let b = rowStart; b <= rowEnd; b++) {
+    if (loadedBanks.size > 0 && !loadedBanks.has(b)) continue;
     rowHtml += `
           <div class="bank-pill ${activeBank === b ? 'active' : ''}" onclick="selectBankOnly(${b})" title="Scroll to Bank ${b} (Slots ${(b - 1) * 5 + 1}–${b * 5})">
             B${b}
@@ -2570,25 +2773,6 @@ function toggleEffectButton(presetNum, idx) {
   addDiag('TX', `Effect Button ${['I', 'II', 'III', 'IIII'][idx]} (${btn.label || 'Empty'}) → ${btn.on ? 'ON' : 'OFF'} [CC #${btn.cc} = ${ccVal}]`);
 }
 
-function renameEffectButton(presetNum, idx, ev) {
-  if (ev && ev.stopPropagation) ev.stopPropagation();
-  const p = state.presets[presetNum];
-  if (!p) return;
-  ensurePresetEffects(p);
-  const btn = p.effectButtons[idx];
-  if (!btn) return;
-
-  const roman = ['I', 'II', 'III', 'IIII'][idx];
-  const next = prompt(`Label for Effect Button ${roman} (CC #${btn.cc}) on "${p.name}":`, btn.label);
-  if (next === null) return;
-  btn.label = next.trim();
-  scheduleSavePresets();
-  const wrap = $(`fx-macro-grid-${presetNum}`);
-  if (wrap) {
-    wrap.innerHTML = renderEffectButtonsHtml(p);
-  }
-}
-
 function renderEffectButtonsHtml(p) {
   const romans = ['I', 'II', 'III', 'IIII'];
   return (p.effectButtons || []).map((b, idx) => {
@@ -2600,7 +2784,6 @@ function renderEffectButtonsHtml(p) {
            title="Click to toggle Effect Button ${romans[idx]} (CC #${b.cc})">
         <div class="fx-macro-top">
           <span class="fx-macro-roman">Btn ${romans[idx]} • CC${b.cc}</span>
-          <button type="button" class="fx-macro-edit" onclick="renameEffectButton(${p.num}, ${idx}, event)" title="Rename Effect Button ${romans[idx]}">✎</button>
         </div>
         <div class="fx-macro-label">${labelText}</div>
         <div class="fx-macro-state">${b.on ? 'ON' : 'OFF'}</div>
@@ -2720,6 +2903,21 @@ function updateFixedEffectCardDom(sectionType, presetNum, fxKey, fx) {
   if (btnSpan) {
     btnSpan.textContent = fx.on ? 'ON' : 'OFF';
   }
+
+  (FIXED_EFFECT_PARAM_DEFS[fxKey] || []).forEach(def => {
+    const val = (fx.params && fx.params[def.key] !== undefined) ? fx.params[def.key] : def.default;
+    const slider = $(`slider-fixed-${sectionType}-${presetNum}-${fxKey}-${def.key}`);
+    if (slider) slider.value = val;
+    const valEl = $(`val-fixed-${sectionType}-${presetNum}-${fxKey}-${def.key}`);
+    if (valEl) valEl.textContent = formatParamValue(val, def.unit);
+  });
+
+  if (fxKey === 'wah') {
+    const modeSel = $(`select-fixed-${sectionType}-${presetNum}-wah-mode`);
+    if (modeSel) {
+      modeSel.value = String(fx.pedalMode !== undefined && fx.pedalMode !== null ? fx.pedalMode : 2);
+    }
+  }
 }
 
 function renderFixedEffectCardHtml(p, sectionType, fxKey, fx) {
@@ -2729,25 +2927,134 @@ function renderFixedEffectCardHtml(p, sectionType, fxKey, fx) {
   const toggleFn = sectionType === 'pre'
     ? `toggleFixedPreEffect(${p.num}, '${fxKey}')`
     : `toggleFixedPostEffect(${p.num}, '${fxKey}')`;
-  const categoryLabel = (KEMPER_FX_CATEGORIES[fx.category] && KEMPER_FX_CATEGORIES[fx.category].label) || (fx.category || 'EFFECT').toUpperCase();
+
+  const paramDefs = FIXED_EFFECT_PARAM_DEFS[fxKey] || [];
+  let paramsHtml = '';
+  if (fxKey === 'wah') {
+    const curMode = fx.pedalMode !== undefined && fx.pedalMode !== null ? fx.pedalMode : 2;
+    const modeOpts = WAH_PEDAL_MODES.map((m, idx) =>
+      `<option value="${idx}" ${idx === curMode ? 'selected' : ''}>${escapeHtml(m)}</option>`
+    ).join('');
+    paramsHtml = `
+      <div class="pedal-params-wrap" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation()">
+        <div class="pedal-param-row">
+          <span class="pedal-param-label">Mode</span>
+          <select class="pedal-mode-select"
+                  id="select-fixed-${sectionType}-${p.num}-wah-mode"
+                  onchange="onWahModeChange(${p.num}, this.value, event)"
+                  onmousedown="event.stopPropagation()"
+                  ontouchstart="event.stopPropagation()"
+                  onclick="event.stopPropagation()"
+                  title="Wah Activation / Pedal Mode">
+            ${modeOpts}
+          </select>
+        </div>
+      </div>
+    `;
+  } else if (paramDefs.length > 0) {
+    const rowsHtml = paramDefs.map(def => {
+      const val = (fx.params && fx.params[def.key] !== undefined) ? fx.params[def.key] : def.default;
+      const displayVal = formatParamValue(val, def.unit);
+      return `
+        <div class="pedal-param-row">
+          <span class="pedal-param-label">${escapeHtml(def.label)}</span>
+          <input type="range" class="pedal-param-slider"
+                 id="slider-fixed-${sectionType}-${p.num}-${fxKey}-${def.key}"
+                 min="${def.min}" max="${def.max}" step="${def.step}" value="${val}"
+                 oninput="onFixedEffectParamTweak(${p.num}, '${sectionType}', '${fxKey}', '${def.key}', this.value, event)"
+                 onmousedown="event.stopPropagation()"
+                 ontouchstart="event.stopPropagation()"
+                 onclick="event.stopPropagation()"
+                 title="${escapeHtml(def.label)}: ${displayVal}">
+          <span class="pedal-param-val" id="val-fixed-${sectionType}-${p.num}-${fxKey}-${def.key}">${displayVal}</span>
+        </div>
+      `;
+    }).join('');
+
+    paramsHtml = `
+      <div class="pedal-params-wrap" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation()">
+        ${rowsHtml}
+      </div>
+    `;
+  }
 
   return `
     <div class="fixed-pedal-card ${colorClass} ${stateClass}" id="fixed-${sectionType}-${p.num}-${fxKey}" onclick="${toggleFn}" style="cursor:pointer;" title="Click to toggle ${escapeHtml(fx.name)}">
       <div class="pedal-stripe"></div>
       
       <div class="fixed-card-header">
-        <span class="fixed-slot-id">${escapeHtml(fx.slotLabel || fxKey.toUpperCase())}</span>
+        <span class="fixed-card-name" title="${escapeHtml(fx.name)}">${escapeHtml(fx.name)}</span>
         <span class="pedal-state-badge">${fx.on ? 'ACTIVE' : 'BYPASS'}</span>
       </div>
-
-      <div class="fixed-card-name" title="${escapeHtml(fx.name)}">${escapeHtml(fx.name)}</div>
 
       <div class="fixed-switch-btn" title="Click to toggle ${escapeHtml(fx.name)}">
         <div class="fixed-jewel-led"></div>
         <span>${fx.on ? 'ON' : 'OFF'}</span>
       </div>
+
+      ${paramsHtml}
     </div>
   `;
+}
+
+function onFixedEffectParamTweak(presetNum, sectionType, fxKey, paramKey, val, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const p = state.presets[presetNum];
+  if (!p) return;
+  ensurePresetEffects(p);
+  const fx = sectionType === 'pre'
+    ? (p.fixedPre && p.fixedPre[fxKey])
+    : (p.fixedPost && p.fixedPost[fxKey]);
+  if (!fx) return;
+
+  if (!fx.params) fx.params = {};
+  const numVal = parseFloat(val);
+  fx.params[paramKey] = numVal;
+
+  const defs = FIXED_EFFECT_PARAM_DEFS[fxKey] || [];
+  const def = defs.find(d => d.key === paramKey);
+
+  const valEl = $(`val-fixed-${sectionType}-${p.num}-${fxKey}-${paramKey}`);
+  if (valEl && def) {
+    valEl.textContent = formatParamValue(numVal, def.unit);
+  }
+
+  if (def && def.cc !== undefined && def.cc !== null) {
+    const norm = (numVal - def.min) / (def.max - def.min);
+    const ccVal = Math.round(Math.max(0, Math.min(127, norm * 127)));
+    sendMidiCC(def.cc, ccVal);
+  }
+
+  if (def && def.pageParam) {
+    const norm = (numVal - def.min) / (def.max - def.min);
+    const raw14 = Math.round(Math.max(0, Math.min(16383, norm * 16383)));
+    sendParamChange(0x05, def.pageParam, raw14);
+    sendNRPN(0x05, def.pageParam, raw14);
+  }
+
+  const now = Date.now();
+  if (now - lastTweakLogTime > 250 && def) {
+    lastTweakLogTime = now;
+    addDiag('TX', `Fixed ${sectionType === 'pre' ? 'Pre' : 'Post'} (${fx.name}) ${def.label} → ${formatParamValue(numVal, def.unit)}`);
+  }
+
+  scheduleSavePresets();
+}
+
+function onWahModeChange(presetNum, modeVal, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const p = state.presets[presetNum];
+  if (!p) return;
+  ensurePresetEffects(p);
+  const fx = p.fixedPre && p.fixedPre.wah;
+  if (!fx) return;
+
+  const idx = Math.max(0, Math.min(WAH_PEDAL_MODES.length - 1, parseInt(modeVal, 10) || 0));
+  fx.pedalMode = idx;
+  sendParamChange(0x05, 0x16, idx);
+  sendNRPN(0x05, 0x16, idx);
+  scheduleSavePresets();
+  addDiag('TX', `Fixed Pre (Wah) Mode → ${WAH_PEDAL_MODES[idx]} [Page 0x05 Param 0x16 = ${idx}]`);
 }
 
 function changeEffectType(presetNum, slotKey, newTypeId) {
@@ -2816,6 +3123,22 @@ function onEffectParamTweak(presetNum, slotKey, paramKey, val, ev) {
 
   // 5. Debounce saving presets to avoid disk/localStorage churn while dragging
   scheduleSavePresets();
+}
+
+function onWahModeChange(presetNum, modeVal, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const p = state.presets[presetNum];
+  if (!p) return;
+  ensurePresetEffects(p);
+  const fx = p.fixedPre && p.fixedPre.wah;
+  if (!fx) return;
+
+  const idx = Math.max(0, Math.min(WAH_PEDAL_MODES.length - 1, parseInt(modeVal, 10) || 0));
+  fx.pedalMode = idx;
+  sendParamChange(0x05, 0x16, idx);
+  sendNRPN(0x05, 0x16, idx);
+  scheduleSavePresets();
+  addDiag('TX', `Fixed Pre (Wah) Mode → ${WAH_PEDAL_MODES[idx]} [Page 0x05 Param 0x16 = ${idx}]`);
 }
 
 function onFilterChanged() {
@@ -3050,7 +3373,7 @@ function renderSinglePresetView(container, presets) {
             <span><strong>Amp:</strong> <span id="heroAmp">${escapeHtml(p.amp || '—')}</span></span>
             <span><strong>Cab:</strong> <span id="heroCab">${escapeHtml(p.cab || '—')}</span></span>
             <span><strong>Author:</strong> <span id="heroAuthor">${escapeHtml(p.author || 'Kemper Amps')}</span></span>
-            <span id="heroCommentWrap" style="${p.comment ? '' : 'display:none;'}"><strong>Comment:</strong> <span id="heroComment">${escapeHtml(p.comment || '')}</span></span>
+            <span id="heroCommentWrap" style="${p.comment ? '' : 'display:none;'}"><span id="heroComment">${escapeHtml(p.comment || '')}</span></span>
           </div>
         </div>
 
@@ -3245,33 +3568,27 @@ function renderEffectPedalHtml(p, slotKey, fx) {
   }
 
   const emptyClass = isEmpty ? 'is-empty-slot' : '';
-  const headerClickAttr = isEmpty ? '' : `onclick="toggleEffect(${p.num}, '${slotKey}')" style="cursor:pointer;" title="Click to toggle ${escapeHtml(fx.slotLabel)}"`;
+  const effectTitle = isEmpty ? '(Empty)' : fx.name;
+  const headerClickAttr = isEmpty ? '' : `onclick="toggleEffect(${p.num}, '${slotKey}')" style="cursor:pointer;" title="Click to toggle ${escapeHtml(effectTitle)}"`;
   const badgeText = isEmpty ? 'EMPTY' : (fx.on ? 'ON' : 'BYPASS');
-  const footswitchClickAttr = isEmpty ? '' : `onclick="toggleEffect(${p.num}, '${slotKey}')" title="Click footswitch to toggle ${escapeHtml(fx.slotLabel)}"`;
-  const stateLblText = isEmpty ? 'NO EFFECT' : (fx.on ? 'ON (CLICK TO OFF)' : 'OFF (CLICK TO ON)');
+  const footswitchClickAttr = isEmpty ? '' : `onclick="toggleEffect(${p.num}, '${slotKey}')" title="Click footswitch to toggle ${escapeHtml(effectTitle)}"`;
 
   return `
     <div class="effect-pedal ${colorClass} ${stateClass} ${emptyClass}" id="pedal-${p.num}-${slotKey}">
       <div class="pedal-stripe"></div>
 
       <div class="pedal-header" ${headerClickAttr}>
-        <span class="pedal-slot-id">${escapeHtml(fx.slotLabel || slotKey.toUpperCase())}</span>
+        <span class="pedal-name" title="${escapeHtml(fx.name)}">${escapeHtml(effectTitle)}</span>
         <span class="pedal-state-badge">${badgeText}</span>
       </div>
 
-      <div class="pedal-name" title="${escapeHtml(fx.name)}">${escapeHtml(isEmpty ? '(Empty)' : fx.name)}</div>
-
-      <!-- Stomp Footswitch & LED -->
+      <!-- Stomp Footswitch with Integrated LED -->
       <div class="stomp-switch-wrap ${isEmpty ? 'is-disabled' : ''}" ${footswitchClickAttr}>
-        <div class="stomp-led"></div>
         <div class="stomp-button">
           <div class="stomp-inner-bezel">
-            <div class="stomp-inner-center"></div>
+            <div class="stomp-inner-center stomp-led"></div>
           </div>
         </div>
-        <span class="stomp-state-label" style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:var(--fg-muted);">
-          ${stateLblText}
-        </span>
       </div>
 
       <!-- Live Performance Parameter Tweaks (Effect selection locked for live play) -->
@@ -3374,7 +3691,6 @@ function renderPresetCardHtml(p) {
 
       <div class="preset-tags">
         <div class="tag-row">
-          <span class="tag-label">Comment:</span>
           <span class="tag-val" title="${escapeHtml(p.comment || '')}">${escapeHtml(p.comment || '—')}</span>
         </div>
       </div>
@@ -3636,6 +3952,22 @@ function onLiveSliderTweak(paramKey, val, presetNum) {
   scheduleSavePresets();
 }
 
+function onWahModeChange(presetNum, modeVal, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const p = state.presets[presetNum];
+  if (!p) return;
+  ensurePresetEffects(p);
+  const fx = p.fixedPre && p.fixedPre.wah;
+  if (!fx) return;
+
+  const idx = Math.max(0, Math.min(WAH_PEDAL_MODES.length - 1, parseInt(modeVal, 10) || 0));
+  fx.pedalMode = idx;
+  sendParamChange(0x05, 0x16, idx);
+  sendNRPN(0x05, 0x16, idx);
+  scheduleSavePresets();
+  addDiag('TX', `Fixed Pre (Wah) Mode → ${WAH_PEDAL_MODES[idx]} [Page 0x05 Param 0x16 = ${idx}]`);
+}
+
 function closePresetModal() {
   $('presetModal').classList.remove('open');
 }
@@ -3767,6 +4099,40 @@ function getSetlistEffectShortCode(fx) {
   return (fx.name || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase();
 }
 
+function buildFxRow1ForExport(p, bank, slot) {
+  const cfgPresets = state.rigPlayerConfig && state.rigPlayerConfig.effectButtons && state.rigPlayerConfig.effectButtons.presets;
+  const pgmKey = `${bank}-${slot}`;
+  const numKey = String(p.num);
+  const hasExplicitCfg = Boolean(
+    cfgPresets && (Array.isArray(cfgPresets[pgmKey]) || Array.isArray(cfgPresets[numKey]))
+  );
+
+  if (!Array.isArray(p.effectButtons) || p.effectButtons.length === 0) {
+    return [];
+  }
+
+  const hasCustomLabel = p.effectButtons.some((b, idx) => {
+    const lbl = (b && b.label !== undefined ? String(b.label) : '').trim();
+    if (!lbl) return false;
+    return hasExplicitCfg || lbl !== `FX${idx + 1}`;
+  });
+
+  if (!hasCustomLabel) {
+    return [];
+  }
+
+  const row = p.effectButtons.map(b => {
+    const lbl = (b && b.label !== undefined ? String(b.label) : '').trim();
+    return { [lbl]: (b && b.on) ? 1 : 0 };
+  });
+
+  // Trim trailing unconfigured/empty entries while preserving CC positional indices for earlier buttons
+  while (row.length > 0 && Object.keys(row[row.length - 1])[0] === '') {
+    row.pop();
+  }
+  return row;
+}
+
 function buildKpPresetsExport(presetsInput) {
   const list = (presetsInput || state.presets)
     .filter(p => p !== undefined && p !== null)
@@ -3784,14 +4150,7 @@ function buildKpPresetsExport(presetsInput) {
     }
 
     const fx = p.effects;
-    const fxRow1 = (Array.isArray(p.effectButtons) && p.effectButtons.length === 4)
-      ? p.effectButtons.map(b => ({ [b.label || '']: b.on ? 1 : 0 }))
-      : [
-          { 'FX1': 0 },
-          { 'FX2': 0 },
-          { 'FX3': 0 },
-          { 'FX4': 0 }
-        ];
+    const fxRow1 = buildFxRow1ForExport(p, bank, slot);
     const fxRow2 = ['a', 'b', 'c', 'd', 'x', 'mod', 'dly', 'rev'].map(k => {
       const slotFx = fx[k];
       const code = getSetlistEffectShortCode(slotFx);
@@ -4112,6 +4471,19 @@ function addDiag(type, msg) {
     while (logEl.children.length > 250) {
       logEl.removeChild(logEl.lastChild);
     }
+  }
+}
+
+function probePostFixedFx() {
+  if (!state.outPort) {
+    alert('Please connect your Kemper MIDI OUT port first.');
+    return;
+  }
+  addDiag('SYS', 'Probing Kemper Page 5 (0x05) Post-FX parameters 0x24..0x2D (36..45)...');
+  for (let p = 0x24; p <= 0x2D; p++) {
+    setTimeout(() => {
+      sendParamRequest(0x05, p, `Post-FX P:5 N:${p} (0x${p.toString(16).toUpperCase()})`);
+    }, (p - 0x24) * 25);
   }
 }
 

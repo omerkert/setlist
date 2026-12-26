@@ -1,0 +1,36 @@
+{
+  "effectButtons": {
+    "default": [
+      "FX1",
+      "FX2",
+      "FX3",
+      "FX4"
+    ],
+    "presets": {
+      "5-1": [
+        { "label": "PRE-BOOST", "on": false },
+        { "label": "POST-BOOST", "on": false },
+        { "label": "CHR", "on": false },
+        { "label": "DLY", "on": false }
+      ],
+      "5-2": [
+        "PRE-BOOST",
+        "POST-BOOST",
+        "CHR",
+        "DLY"
+      ],
+      "5-3": [
+        "PRE-BOOST",
+        "POST-BOOST",
+        "CHR",
+        "DLY"
+      ],
+      "8-1": [
+        "PRE-BOOST",
+        "POST-BOOST",
+        "",
+        "DLY"
+      ]
+    }
+  }
+}
