@@ -11,46 +11,7 @@
 
 <body>
 
-  <!-- Top Navigation Header -->
-  <header>
-    <div class="top-bar">
-      <div class="brand-wrap">
-        <div class="kemper-badge">
-          <div class="kemper-logo-led" id="topLed"></div>
-          <div>
-            <div class="brand-title">Rig Player</div>
-            <div class="brand-subtitle">Live Playing & Rig Controller</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="header-actions">
-        <!-- TX / RX Activity LED Indicators -->
-        <div class="led-cluster">
-          <div class="led-item">
-            <div class="led" id="ledTx"></div>
-            <span>TX</span>
-          </div>
-          <div class="led-item">
-            <div class="led" id="ledRx"></div>
-            <span>RX</span>
-          </div>
-          <span style="color:var(--fg-dim)">|</span>
-          <span id="connStatusText">Offline</span>
-        </div>
-
-        <button id="btnMidiConnect" class="btn-primary" onclick="toggleMidiConnection()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-            <path
-              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5-9c.83 0 1.5-.67 1.5-1.5S7.83 8 7 8s-1.5.67-1.5 1.5S6.17 11 7 11zm10 0c.83 0 1.5-.67 1.5-1.5S17.83 8 17 8s-1.5.67-1.5 1.5.67 1.5 1.5 1.5zm-5 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z" />
-          </svg>
-          Connect MIDI
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main 4-Tab Navigation Bar -->
+  <!-- Main 5-Tab Navigation Bar -->
   <nav class="main-tabs-bar">
     <div class="tabs-container">
       <button class="main-tab-btn active" id="tabBtn_preset_list" onclick="switchMainTab('preset-list')">
@@ -68,12 +29,19 @@
         <span class="tab-badge" id="tabBadgeActiveRig">—</span>
       </button>
 
+      <button class="main-tab-btn" id="tabBtn_setlist" onclick="switchMainTab('setlist')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z" />
+        </svg>
+        3. Setlist
+      </button>
+
       <button class="main-tab-btn" id="tabBtn_tuner" onclick="switchMainTab('tuner')">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
           <path
             d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-14H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
         </svg>
-        3. Tuner
+        4. Tuner
       </button>
 
       <button class="main-tab-btn" id="tabBtn_etc" onclick="switchMainTab('etc')">
@@ -81,8 +49,37 @@
           <path
             d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
         </svg>
-        4. Etc
+        5. Etc
       </button>
+
+      <div class="header-actions tabs-midi-status">
+        <!-- TX / RX Activity LED Indicators -->
+        <div class="led-cluster">
+          <div class="led-item">
+            <div class="led" id="ledTx"></div>
+            <span>TX</span>
+          </div>
+          <div class="led-item">
+            <div class="led" id="ledRx"></div>
+            <span>RX</span>
+          </div>
+          <span style="color:var(--fg-dim)">|</span>
+          <span id="connStatusText">Offline</span>
+          <span style="color:var(--fg-dim)">|</span>
+          <div class="led-item" id="pedalStatusBadge" title="No MIDI pedal connected">
+            <div class="led" id="ledPedal"></div>
+            <span id="pedalStatusText">No Pedal</span>
+          </div>
+        </div>
+
+        <button id="btnMidiConnect" class="btn-primary" onclick="toggleMidiConnection()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5-9c.83 0 1.5-.67 1.5-1.5S7.83 8 7 8s-1.5.67-1.5 1.5S6.17 11 7 11zm10 0c.83 0 1.5-.67 1.5-1.5S17.83 8 17 8s-1.5.67-1.5 1.5.67 1.5 1.5 1.5zm-5 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z" />
+          </svg>
+          Connect MIDI
+        </button>
+      </div>
     </div>
   </nav>
 
@@ -160,7 +157,48 @@
       </div>
     </div>
 
-    <!-- ══════════════ TAB 3: TUNER ══════════════ -->
+    <!-- ══════════════ TAB 3: SETLIST ══════════════ -->
+    <div class="tab-panel" id="tabPanel_setlist">
+      <div class="sl-toolbar">
+        <div class="sl-toolbar-left">
+          <select id="slSetlistSelect" class="preset-dropdown-picker" onchange="onSetlistSelectChange(this.value)" title="Select Band / Setlist">
+            <option value="">Loading Setlist.json...</option>
+          </select>
+          <button class="btn" id="slModeToggleBtn" onclick="toggleSetlistDisplayMode()" title="Switch between Setlist order and All Band Songs">Mode: Setlist</button>
+          <button class="btn" onclick="setlistPrevSong()" title="Previous Song">◀ Prev</button>
+          <button class="btn" onclick="setlistNextSong()" title="Next Song">Next ▶</button>
+        </div>
+        <div class="sl-toolbar-right">
+          <button class="btn" onclick="adjustSetlistZoom(-1)" title="Zoom Out">-</button>
+          <button class="btn" onclick="adjustSetlistZoom(1)" title="Zoom In">+</button>
+          <button class="btn" onclick="openCurrentSetlistSongInActiveRig()" title="Open current song's rig in 2. Active Rig">Active Rig</button>
+        </div>
+      </div>
+
+      <div class="sl-grid" id="slGrid">
+        <section class="sl-card">
+          <div id="slSongList" class="sl-song-list"></div>
+        </section>
+        <div class="sl-right-col">
+          <section class="sl-card sl-notes-card">
+            <div id="slNotesPanel" class="sl-notes-panel">
+              <div class="sl-notes-empty">Select a song from the setlist to switch rig and view notes.</div>
+            </div>
+          </section>
+          <div class="sl-solo-bar">
+            <button class="btn sl-solo-btn" id="slSoloBtn" onclick="toggleSetlistSolo()" title="Switch to Solo Rig and back">SOLO</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sl-footer" id="slFooter" style="display:none;">
+        <button class="btn sl-footer-nav" id="slFooterLeft" onclick="cycleSetlistEffectGroup(-1)" title="Previous effects group">◀</button>
+        <div class="sl-effect-bar" id="slEffectButtonsBar"></div>
+        <button class="btn sl-footer-nav" id="slFooterRight" onclick="cycleSetlistEffectGroup(1)" title="Next effects group">▶</button>
+      </div>
+    </div>
+
+    <!-- ══════════════ TAB 4: TUNER ══════════════ -->
     <div class="tab-panel" id="tabPanel_tuner">
       <div class="tuner-card">
         <div
@@ -218,7 +256,7 @@
       </div>
     </div>
 
-    <!-- ══════════════ TAB 4: ETC ══════════════ -->
+    <!-- ══════════════ TAB 5: ETC ══════════════ -->
     <div class="tab-panel" id="tabPanel_etc">
 
       <!-- Main Control Bar (MIDI & Scanning) -->

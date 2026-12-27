@@ -908,11 +908,20 @@ async function loadRigPlayerConfig() {
 }
 
 // ── Application State ────────────────────────────────────────────────────────
+const MIDI_PEDAL_INPUT_NAMES = [
+  'USB-Midi',           // M-VAVE Chocolate via USB-cable
+  'MidiPort',           // M-VAVE Chocolate via USB-dongle
+  'loopMIDI Port',      // M-VAVE Chocolate via Bluetooth+loopMidi+midiBerry on Windows Tablet
+  'Pocket Control MIDI', // Sonicake Pocket Control
+  'FootCtrlPlus'        // M-VAVE Chocolate Plus / FootCtrlPlus
+];
+
 const state = {
   rigPlayerConfig: null,
   midiAccess: null,
   inPort: null,
   outPort: null,
+  pedalInPorts: [],
   midiChannel: 1,
 
   // Extraction process
@@ -1105,6 +1114,7 @@ const $ = id => document.getElementById(id);
 window.addEventListener('DOMContentLoaded', () => {
   loadSavedPresets();
   loadRigPlayerConfig();
+  loadSetlistTabData();
 
   // Restore saved tab or default to 'preset-list'
   let savedTab = 'preset-list';
@@ -1184,27 +1194,34 @@ function isProfilerPort(port) {
 async function initMidiIfPossible() {
   if (!navigator.requestMIDIAccess) {
     $('connStatusText').textContent = 'Web MIDI unsupported';
-    $('topLed').className = 'kemper-logo-led error';
+    if ($('topLed')) $('topLed').className = 'kemper-logo-led error';
     return;
   }
-  // Automatically connect to MIDI on startup
+  // Automatically connect to MIDI on startup (try SysEx, fallback to standard MIDI)
   try {
     state.midiAccess = await navigator.requestMIDIAccess({ sysex: true });
     state.midiAccess.onstatechange = populateMidiPorts;
     populateMidiPorts();
-    addDiag('SYS', 'Auto-connected to Web MIDI on startup.');
+    addDiag('SYS', 'Auto-connected to Web MIDI (SysEx) on startup.');
   } catch (err) {
-    // Fallback: if browser requires initial user gesture for SysEx, auto-connect on first click/key
-    $('connStatusText').textContent = 'Click anywhere to connect MIDI';
-    const autoConnectOnInteraction = async () => {
-      window.removeEventListener('click', autoConnectOnInteraction);
-      window.removeEventListener('keydown', autoConnectOnInteraction);
-      if (!state.midiAccess) {
-        await toggleMidiConnection();
-      }
-    };
-    window.addEventListener('click', autoConnectOnInteraction, { once: true });
-    window.addEventListener('keydown', autoConnectOnInteraction, { once: true });
+    try {
+      state.midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+      state.midiAccess.onstatechange = populateMidiPorts;
+      populateMidiPorts();
+      addDiag('SYS', 'Auto-connected to Web MIDI (standard CC/PC) on startup.');
+    } catch (err2) {
+      // Fallback: if browser requires initial user gesture, auto-connect on first click/key
+      $('connStatusText').textContent = 'Click anywhere to connect MIDI';
+      const autoConnectOnInteraction = async () => {
+        window.removeEventListener('click', autoConnectOnInteraction);
+        window.removeEventListener('keydown', autoConnectOnInteraction);
+        if (!state.midiAccess) {
+          await toggleMidiConnection();
+        }
+      };
+      window.addEventListener('click', autoConnectOnInteraction, { once: true });
+      window.addEventListener('keydown', autoConnectOnInteraction, { once: true });
+    }
   }
 }
 
@@ -1229,7 +1246,7 @@ async function toggleMidiConnection() {
       addDiag('SYS', 'Web MIDI standard CC access granted.');
     } catch (err2) {
       $('connStatusText').textContent = 'Access Denied';
-      $('topLed').className = 'kemper-logo-led error';
+      if ($('topLed')) $('topLed').className = 'kemper-logo-led error';
       addDiag('SYS', `MIDI Access Error: ${err.message}. Ensure page is served via http://localhost or HTTPS.`);
       alert(`MIDI Access Denied:\n${err.message}\n\nTip: Web MIDI requires http://localhost (via http-server) or HTTPS.`);
     }
@@ -1319,20 +1336,20 @@ function bindPorts() {
 
   if (hasProfilerIn && hasProfilerOut) {
     $('connStatusText').textContent = 'Online → ' + (state.outPort.name || 'Profiler');
-    $('topLed').className = 'kemper-logo-led online';
+    if ($('topLed')) $('topLed').className = 'kemper-logo-led online';
     $('btnMidiConnect').textContent = 'Profiler Connected';
     $('btnMidiConnect').classList.remove('btn-primary');
     addDiag('SYS', `Profiler connected. In: ${state.inPort.name} | Out: ${state.outPort.name}`);
     startTunerPolling();
   } else if (hasProfilerOut) {
     $('connStatusText').textContent = 'TX Ready → ' + (state.outPort.name || 'Profiler');
-    $('topLed').className = 'kemper-logo-led online';
+    if ($('topLed')) $('topLed').className = 'kemper-logo-led online';
     $('btnMidiConnect').textContent = 'Profiler Connected (TX)';
     $('btnMidiConnect').classList.remove('btn-primary');
     addDiag('SYS', `Profiler output connected: ${state.outPort.name}`);
   } else if (state.outPort && state.inPort) {
     $('connStatusText').textContent = 'Connected → ' + state.outPort.name;
-    $('topLed').className = 'kemper-logo-led online';
+    if ($('topLed')) $('topLed').className = 'kemper-logo-led online';
     $('btnMidiConnect').textContent = 'MIDI Connected';
     $('btnMidiConnect').classList.remove('btn-primary');
     addDiag('SYS', `Manual MIDI ports bound. In: ${state.inPort.name} | Out: ${state.outPort.name}`);
@@ -1347,9 +1364,112 @@ function bindPorts() {
     } else {
       $('connStatusText').textContent = 'No Profiler Found';
     }
-    $('topLed').className = 'kemper-logo-led';
+    if ($('topLed')) $('topLed').className = 'kemper-logo-led';
     $('btnMidiConnect').textContent = 'Connect MIDI';
     $('btnMidiConnect').classList.add('btn-primary');
+  }
+
+  bindPedalInputPorts();
+}
+
+function bindPedalInputPorts() {
+  if (!state.midiAccess) return;
+
+  if (Array.isArray(state.pedalInPorts)) {
+    state.pedalInPorts.forEach(p => {
+      if (p && p !== state.inPort) p.onmidimessage = null;
+    });
+  }
+  state.pedalInPorts = [];
+
+  const allInputs = Array.from(state.midiAccess.inputs.values());
+  const pedalInputs = allInputs.filter(input => {
+    if (!input || (state.inPort && input.id === state.inPort.id)) return false;
+    const name = (input.name || '').toLowerCase();
+    return MIDI_PEDAL_INPUT_NAMES.some(target => name.includes(target.toLowerCase()));
+  });
+
+  pedalInputs.forEach(input => {
+    input.onmidimessage = (evt) => onIncomingPedalMidiMessage(evt, input.name);
+    state.pedalInPorts.push(input);
+    addDiag('SYS', `MIDI Pedal attached: ${input.name}`);
+  });
+
+  const ledPedal = $('ledPedal');
+  const pedalText = $('pedalStatusText');
+  const pedalBadge = $('pedalStatusBadge');
+  if (state.pedalInPorts.length > 0) {
+    const names = state.pedalInPorts.map(p => p.name);
+    if (ledPedal) ledPedal.className = 'led pedal-on';
+    if (pedalText) {
+      pedalText.textContent = names.length === 1 ? names[0] : `${names[0]} (+${names.length - 1})`;
+    }
+    if (pedalBadge) pedalBadge.title = `MIDI Pedal connected: ${names.join(', ')}`;
+  } else {
+    if (ledPedal) ledPedal.className = 'led';
+    if (pedalText) pedalText.textContent = 'No Pedal';
+    const availNames = allInputs.map(i => i.name).filter(Boolean);
+    if (pedalBadge) {
+      pedalBadge.title = availNames.length > 0
+        ? `No matching MIDI pedal. Available inputs: ${availNames.join(', ')}`
+        : 'No MIDI pedal connected';
+    }
+    if (availNames.length > 0) {
+      addDiag('SYS', `No MIDI Pedal matched (${MIDI_PEDAL_INPUT_NAMES.join(', ')}). Available inputs: ${availNames.join(', ')}`);
+    }
+  }
+}
+
+function handlePedalProgramChange(pc) {
+  switch (pc) {
+    case 0: // BANK-1 => previous song OR previous preset
+      if (state.currentMainTab === 'setlist') {
+        setlistPrevSong();
+      } else {
+        selectPreviousPreset();
+      }
+      return;
+    case 1: // BANK-1 => next song OR next preset
+      if (state.currentMainTab === 'setlist') {
+        setlistNextSong();
+      } else {
+        selectNextPreset();
+      }
+      return;
+    case 2: // BANK-1 => MODE => toggle between 3. Setlist and 1. Preset List
+      if (state.currentMainTab === 'setlist') {
+        switchMainTab('preset-list');
+      } else {
+        switchMainTab('setlist');
+      }
+      return;
+    case 3: // BANK-1 => SOLO => toggle solo rig on/off
+      toggleSetlistSolo();
+      return;
+    case 4: // BANK-2 => Effect Button I
+    case 5: // BANK-2 => Effect Button II
+    case 6: // BANK-2 => Effect Button III
+    case 7: // BANK-2 => Effect Button IIII
+    {
+      const pNum = state.selectedPresetNumber || 1;
+      toggleEffectButton(pNum, pc - 4);
+      if (state.currentMainTab === 'setlist') {
+        renderSetlistEffectBar(state.presets[pNum]);
+      }
+      return;
+    }
+  }
+}
+
+function onIncomingPedalMidiMessage(evt, portName = 'MIDI Pedal') {
+  const data = evt && evt.data ? Array.from(evt.data) : [];
+  if (data.length < 2) return;
+  const statusType = data[0] & 0xF0;
+  if (statusType === 0xC0) {
+    const pc = data[1] & 0x7F;
+    flashRxLed();
+    addDiag('RX', `MIDI Pedal (${portName}) PC #${pc}`);
+    handlePedalProgramChange(pc);
   }
 }
 
@@ -2170,11 +2290,30 @@ function cancelExtraction() {
 const MAIN_TABS = [
   { id: 'preset-list', btn: 'tabBtn_preset_list', panel: 'tabPanel_preset_list' },
   { id: 'active-preset', btn: 'tabBtn_active_preset', panel: 'tabPanel_active_preset' },
+  { id: 'setlist', btn: 'tabBtn_setlist', panel: 'tabPanel_setlist' },
   { id: 'tuner', btn: 'tabBtn_tuner', panel: 'tabPanel_tuner' },
   { id: 'etc', btn: 'tabBtn_etc', panel: 'tabPanel_etc' }
 ];
 
-function switchMainTab(tabId) {
+function scrollToSelectedPresetInList() {
+  const num = state.selectedPresetNumber || 1;
+  const doScroll = () => {
+    const card = $(`card-preset-${num}`);
+    const bankNum = Math.ceil(num / 5);
+    const target = card || $(`bank-section-${bankNum}`);
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(doScroll);
+  } else {
+    doScroll();
+  }
+}
+
+function switchMainTab(tabId, options = {}) {
+  const prevTab = state.currentMainTab;
   state.currentMainTab = tabId;
   try {
     localStorage.setItem('kemper_active_tab', tabId);
@@ -2186,6 +2325,8 @@ function switchMainTab(tabId) {
   } else if (tabId === 'preset-list') {
     renderPresetsView();
     updatePresetListPicker();
+  } else if (tabId === 'setlist') {
+    renderSetlistTab();
   } else if (tabId === 'tuner') {
     renderTunerDisplayNow();
     if (state.outPort && !state.isExtracting) {
@@ -2201,6 +2342,10 @@ function switchMainTab(tabId) {
     if (btn) btn.classList.toggle('active', isActive);
     if (panel) panel.classList.toggle('active', isActive);
   });
+
+  if (tabId === 'preset-list' && prevTab === 'setlist' && !options.skipScroll) {
+    scrollToSelectedPresetInList();
+  }
 }
 
 function renderActivePresetTab() {
@@ -2223,7 +2368,7 @@ function selectBankOnly(bankNum) {
   currentBankTierStart = Math.min(91, Math.floor((b - 1) / 10) * 10 + 1);
 
   if (state.currentMainTab !== 'preset-list') {
-    switchMainTab('preset-list');
+    switchMainTab('preset-list', { skipScroll: true });
   }
   if (state.viewMode !== 'bank') {
     state.viewMode = 'bank';
@@ -4496,9 +4641,421 @@ function copyDiagLog() {
   navigator.clipboard.writeText(lines).then(() => alert('Log copied to clipboard!'));
 }
 
+// ── 3. Setlist Tab (mirrors Setlist.html / Setlist.js) ───────────────────────
+const setlistTabState = {
+  data: null,
+  selectedKey: '0:0',
+  displayMode: 'setlist', // 'setlist' | 'songs'
+  currentSongIdx: 0,
+  soloActive: false,
+  preSoloPresetNum: null,
+  effectGroupIdx: 0,
+  zoom: 1.0
+};
+
+function parseRigToPresetNum(rigStr) {
+  if (!rigStr) return null;
+  const s = String(rigStr).trim();
+  const m = s.match(/^(\d+)-(\d+)$/);
+  if (m) {
+    const bank = parseInt(m[1], 10);
+    const slot = parseInt(m[2], 10);
+    if (bank >= 1 && slot >= 1 && slot <= 5) {
+      return (bank - 1) * 5 + slot;
+    }
+  }
+  const n = parseInt(s, 10);
+  return (!isNaN(n) && n >= 1) ? n : null;
+}
+
+async function loadSetlistTabData() {
+  try {
+    let savedKey = null;
+    let savedZoom = null;
+    try {
+      savedKey = localStorage.getItem('rig_player_setlist_key');
+      savedZoom = parseFloat(localStorage.getItem('rig_player_setlist_zoom'));
+    } catch (e) { }
+    if (!isNaN(savedZoom) && savedZoom >= 0.7 && savedZoom <= 1.6) {
+      setlistTabState.zoom = savedZoom;
+    }
+
+    let res = await fetch('Setlist.json').catch(() => null);
+    if (!res || !res.ok) res = await fetch('rig-player/Setlist.json').catch(() => null);
+    if (!res || !res.ok) return;
+
+    const json = await res.json();
+    if (!json || !Array.isArray(json.bands) || json.bands.length === 0) return;
+    setlistTabState.data = json;
+
+    const sel = $('slSetlistSelect');
+    if (sel) {
+      sel.innerHTML = json.bands.map((band, bi) => {
+        const sls = Array.isArray(band.setlists) && band.setlists.length > 0
+          ? band.setlists
+          : [{ name: `${band.name} Songs`, songs: band.songs || [] }];
+        const opts = sls.map((sl, si) =>
+          `<option value="${bi}:${si}">${escapeHtml(band.name)} — ${escapeHtml(sl.name)}</option>`
+        ).join('');
+        return `<optgroup label="${escapeHtml(band.name)}">${opts}</optgroup>`;
+      }).join('');
+
+      if (savedKey && sel.querySelector(`option[value="${savedKey}"]`)) {
+        setlistTabState.selectedKey = savedKey;
+      } else {
+        setlistTabState.selectedKey = '0:0';
+      }
+      sel.value = setlistTabState.selectedKey;
+    }
+
+    if (state.currentMainTab === 'setlist') {
+      renderSetlistTab();
+    }
+  } catch (err) {
+    console.warn('Could not load Setlist.json for 3. Setlist tab:', err);
+  }
+}
+
+function getSetlistTabBandAndList() {
+  const data = setlistTabState.data;
+  if (!data || !Array.isArray(data.bands) || data.bands.length === 0) return null;
+  const [biRaw, siRaw] = String(setlistTabState.selectedKey || '0:0').split(':');
+  const bi = Math.max(0, Math.min(data.bands.length - 1, parseInt(biRaw, 10) || 0));
+  const band = data.bands[bi];
+  const setlists = Array.isArray(band.setlists) && band.setlists.length > 0
+    ? band.setlists
+    : [{ name: `${band.name} Songs`, songs: band.songs || [] }];
+  const si = Math.max(0, Math.min(setlists.length - 1, parseInt(siRaw, 10) || 0));
+  return { band, setlist: setlists[si] };
+}
+
+function getSetlistTabResolvedSongs() {
+  const ctx = getSetlistTabBandAndList();
+  if (!ctx) return [];
+  const { band, setlist } = ctx;
+  const catalog = Array.isArray(band.songs) ? band.songs : [];
+  const byTitle = new Map();
+  catalog.forEach(s => {
+    if (s && s.title) byTitle.set(String(s.title).trim().toLowerCase(), s);
+  });
+
+  if (setlistTabState.displayMode === 'songs') {
+    return catalog
+      .filter(s => s && s.title && String(s.title).trim().toLowerCase() !== 'break')
+      .slice()
+      .sort((a, b) => String(a.title).localeCompare(String(b.title)));
+  }
+
+  return (setlist.songs || []).map(entry => {
+    const title = String((entry && entry.title) || '').trim();
+    if (!title || title.toLowerCase() === 'break') {
+      return { title: title || 'BREAK', isBreak: true };
+    }
+    const found = byTitle.get(title.toLowerCase());
+    return found ? { ...found, ...entry } : { title };
+  });
+}
+
+function onSetlistSelectChange(val) {
+  setlistTabState.selectedKey = val || '0:0';
+  setlistTabState.currentSongIdx = 0;
+  setlistTabState.soloActive = false;
+  try { localStorage.setItem('rig_player_setlist_key', setlistTabState.selectedKey); } catch (e) { }
+  renderSetlistTab();
+}
+
+function toggleSetlistDisplayMode() {
+  setlistTabState.displayMode = setlistTabState.displayMode === 'setlist' ? 'songs' : 'setlist';
+  setlistTabState.currentSongIdx = 0;
+  const btn = $('slModeToggleBtn');
+  if (btn) btn.textContent = setlistTabState.displayMode === 'setlist' ? 'Mode: Setlist' : 'Mode: All Songs';
+  renderSetlistTab();
+}
+
+function selectSetlistSong(idx) {
+  const songs = getSetlistTabResolvedSongs();
+  if (idx < 0 || idx >= songs.length) return;
+  const song = songs[idx];
+  if (!song || song.isBreak) return;
+
+  setlistTabState.currentSongIdx = idx;
+  setlistTabState.soloActive = false;
+  setlistTabState.preSoloPresetNum = null;
+  setlistTabState.effectGroupIdx = 0;
+
+  const rigStr = song.rig || song.kp;
+  const presetNum = parseRigToPresetNum(rigStr);
+  if (presetNum) {
+    selectPresetByNum(presetNum, { skipListRender: true });
+  }
+
+  renderSetlistTab();
+}
+
+function setlistPrevSong() {
+  const songs = getSetlistTabResolvedSongs();
+  for (let i = setlistTabState.currentSongIdx - 1; i >= 0; i--) {
+    if (!songs[i].isBreak) {
+      selectSetlistSong(i);
+      return;
+    }
+  }
+}
+
+function setlistNextSong() {
+  const songs = getSetlistTabResolvedSongs();
+  for (let i = setlistTabState.currentSongIdx + 1; i < songs.length; i++) {
+    if (!songs[i].isBreak) {
+      selectSetlistSong(i);
+      return;
+    }
+  }
+}
+
+function resolveSetlistSoloRig(band, song) {
+  const soloRigs = band && band.cfg && Array.isArray(band.cfg['solo-rigs'])
+    ? band.cfg['solo-rigs']
+    : ['5-4', '6-4', '6-5'];
+  let idx = 0;
+  if (song && song.solo !== undefined && song.solo !== null) {
+    const parsed = parseInt(song.solo, 10);
+    if (!isNaN(parsed)) {
+      idx = Math.max(0, Math.min(soloRigs.length - 1, parsed - 1));
+    }
+  }
+  const rigStr = soloRigs[idx] || '5-4';
+  return { rigStr, presetNum: parseRigToPresetNum(rigStr) || 24 };
+}
+
+function toggleSetlistSolo() {
+  const ctx = getSetlistTabBandAndList();
+  const songs = getSetlistTabResolvedSongs();
+  const song = songs[setlistTabState.currentSongIdx];
+  const baseRig = song ? parseRigToPresetNum(song.rig || song.kp) : state.selectedPresetNumber;
+
+  if (!setlistTabState.soloActive) {
+    setlistTabState.preSoloPresetNum = state.selectedPresetNumber || baseRig || 1;
+    const { presetNum: soloPreset } = resolveSetlistSoloRig(ctx ? ctx.band : null, song);
+    setlistTabState.soloActive = true;
+    selectPresetByNum(soloPreset, { skipListRender: true });
+  } else {
+    setlistTabState.soloActive = false;
+    const restoreNum = setlistTabState.preSoloPresetNum || baseRig || 1;
+    selectPresetByNum(restoreNum, { skipListRender: true });
+  }
+  renderSetlistTab();
+}
+
+function adjustSetlistZoom(delta) {
+  const next = Math.max(0.75, Math.min(1.5, Math.round((setlistTabState.zoom + delta * 0.1) * 10) / 10));
+  setlistTabState.zoom = next;
+  try { localStorage.setItem('rig_player_setlist_zoom', String(next)); } catch (e) { }
+  const grid = $('slGrid');
+  if (grid) grid.style.setProperty('--sl-zoom', String(next));
+}
+
+function openCurrentSetlistSongInActiveRig() {
+  const songs = getSetlistTabResolvedSongs();
+  const song = songs[setlistTabState.currentSongIdx];
+  const presetNum = song ? parseRigToPresetNum(song.rig || song.kp) : null;
+  if (presetNum) {
+    openSinglePresetView(presetNum);
+  } else {
+    switchMainTab('active-preset');
+  }
+}
+
+function getSetlistEffectGroupsForPreset(p) {
+  if (!p) return [];
+  ensurePresetEffects(p);
+  const groups = [];
+
+  // Group 0: Effect Buttons I-IIII (only if configured for this preset)
+  const bank = p.bank || Math.ceil(p.num / 5);
+  const slot = p.slot || (((p.num - 1) % 5) + 1);
+  const fxRow1 = buildFxRow1ForExport(p, bank, slot);
+  if (fxRow1.length > 0 && Array.isArray(p.effectButtons)) {
+    groups.push({
+      type: 'buttons',
+      items: p.effectButtons.map((b, idx) => ({
+        label: b.label || '',
+        on: Boolean(b.on),
+        disabled: !b.label || !b.label.trim(),
+        idx
+      })).filter((_, idx) => idx < fxRow1.length)
+    });
+  }
+
+  // Group 1: Stomp Slots A..REV
+  const slotKeys = ['a', 'b', 'c', 'd', 'x', 'mod', 'dly', 'rev'];
+  const slotItems = slotKeys.map(k => {
+    const fx = p.effects && p.effects[k];
+    const isEmpty = !fx || fx.id === 'empty' || fx.category === 'empty';
+    return {
+      label: isEmpty ? '—' : getSetlistEffectShortCode(fx),
+      title: isEmpty ? '(Empty)' : fx.name,
+      on: !isEmpty && Boolean(fx.on),
+      disabled: isEmpty,
+      slotKey: k
+    };
+  });
+  if (slotItems.some(it => !it.disabled)) {
+    groups.push({ type: 'stomps', items: slotItems });
+  }
+
+  return groups;
+}
+
+function cycleSetlistEffectGroup(delta) {
+  const presetNum = state.selectedPresetNumber || 1;
+  const p = state.presets[presetNum];
+  const groups = getSetlistEffectGroupsForPreset(p);
+  if (groups.length <= 1) return;
+  setlistTabState.effectGroupIdx = (setlistTabState.effectGroupIdx + delta + groups.length) % groups.length;
+  renderSetlistEffectBar(p);
+}
+
+function toggleSetlistEffectBarItem(presetNum, type, keyOrIdx) {
+  if (type === 'buttons') {
+    toggleEffectButton(presetNum, parseInt(keyOrIdx, 10));
+  } else {
+    toggleEffect(presetNum, keyOrIdx);
+  }
+  const p = state.presets[presetNum];
+  renderSetlistEffectBar(p);
+}
+
+function renderSetlistEffectBar(p) {
+  const footer = $('slFooter');
+  const bar = $('slEffectButtonsBar');
+  const leftBtn = $('slFooterLeft');
+  const rightBtn = $('slFooterRight');
+  if (!footer || !bar) return;
+
+  const groups = getSetlistEffectGroupsForPreset(p);
+  if (groups.length === 0) {
+    footer.style.display = 'none';
+    bar.innerHTML = '';
+    return;
+  }
+
+  footer.style.display = 'flex';
+  if (setlistTabState.effectGroupIdx >= groups.length || setlistTabState.effectGroupIdx < 0) {
+    setlistTabState.effectGroupIdx = 0;
+  }
+  const showNav = groups.length > 1 ? 'inline-flex' : 'none';
+  if (leftBtn) leftBtn.style.display = showNav;
+  if (rightBtn) rightBtn.style.display = showNav;
+
+  const activeGroup = groups[setlistTabState.effectGroupIdx];
+  bar.innerHTML = activeGroup.items.map(it => {
+    const keyArg = activeGroup.type === 'buttons' ? it.idx : `'${it.slotKey}'`;
+    return `
+      <button type="button"
+              class="sl-fx-btn ${it.on ? 'is-on' : ''}"
+              ${it.disabled ? 'disabled' : `onclick="toggleSetlistEffectBarItem(${p.num}, '${activeGroup.type}', ${keyArg})"`}
+              title="${escapeHtml(it.title || it.label)}">
+        ${escapeHtml(it.label)}
+      </button>
+    `;
+  }).join('');
+}
+
+function renderSetlistTab() {
+  const grid = $('slGrid');
+  if (grid) grid.style.setProperty('--sl-zoom', String(setlistTabState.zoom || 1));
+
+  const songs = getSetlistTabResolvedSongs();
+  const curSongForSolo = songs[setlistTabState.currentSongIdx];
+  const ctxBand = getSetlistTabBandAndList();
+  const soloBtn = $('slSoloBtn');
+  if (soloBtn) {
+    soloBtn.classList.toggle('is-active', setlistTabState.soloActive);
+    const { rigStr: soloRigLabel } = resolveSetlistSoloRig(ctxBand ? ctxBand.band : null, curSongForSolo && !curSongForSolo.isBreak ? curSongForSolo : null);
+    soloBtn.textContent = `SOLO (${soloRigLabel})`;
+    soloBtn.title = `Switch to Solo Rig ${soloRigLabel} and back`;
+  }
+
+  const listEl = $('slSongList');
+  const notesEl = $('slNotesPanel');
+  if (!listEl || !notesEl) return;
+  if (songs.length === 0) {
+    listEl.innerHTML = '<div class="sl-notes-empty">No songs found in Setlist.json.</div>';
+    notesEl.innerHTML = '<div class="sl-notes-empty">Load rig-player/Setlist.json via local server to use Setlist mode.</div>';
+    renderSetlistEffectBar(null);
+    return;
+  }
+
+  let songCounter = 0;
+  listEl.innerHTML = songs.map((s, idx) => {
+    if (s.isBreak) {
+      return `<div class="sl-break-row">${escapeHtml(s.title)}</div>`;
+    }
+    songCounter++;
+    const isActive = idx === setlistTabState.currentSongIdx;
+    const rigStr = s.rig || s.kp || '';
+    const keyTag = s.key ? `<span class="sl-tag">${escapeHtml(s.key)}</span>` : '';
+    const capoTag = s.capo ? `<span class="sl-tag capo" title="Capo">${escapeHtml(s.capo)}</span>` : '';
+    const rigTag = rigStr ? `<span class="sl-tag rig">${escapeHtml(rigStr)}</span>` : '';
+    return `
+      <div class="sl-song-row ${isActive ? 'active' : ''}" onclick="selectSetlistSong(${idx})">
+        <div class="sl-song-main">
+          <span class="sl-song-idx">${String(songCounter).padStart(2, '0')}</span>
+          <span class="sl-song-title">${escapeHtml(s.title)}</span>
+        </div>
+        <div class="sl-song-badges">
+          ${keyTag}
+          ${capoTag}
+          ${rigTag}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const activeRow = listEl.querySelector ? listEl.querySelector('.sl-song-row.active') : null;
+  if (activeRow) {
+    if (typeof listEl.scrollTo === 'function' && listEl.clientHeight > 0) {
+      const targetTop = activeRow.offsetTop - (listEl.clientHeight / 2) + (activeRow.offsetHeight / 2);
+      listEl.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    } else if (typeof activeRow.scrollIntoView === 'function') {
+      activeRow.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
+  }
+
+  const cur = songs[setlistTabState.currentSongIdx];
+  if (!cur || cur.isBreak) {
+    notesEl.innerHTML = '<div class="sl-notes-empty">Select a song to view notes.</div>';
+    renderSetlistEffectBar(state.presets[state.selectedPresetNumber || 1]);
+    return;
+  }
+
+  const rigStr = cur.rig || cur.kp || '';
+  const presetNum = parseRigToPresetNum(rigStr);
+  const rigObj = presetNum ? state.presets[presetNum] : null;
+
+  notesEl.innerHTML = `
+    <div class="sl-notes-body">${cur.notes ? escapeHtml(cur.notes) : '<span style="color:var(--fg-dim);">No notes for this song.</span>'}</div>
+  `;
+
+  renderSetlistEffectBar(rigObj || state.presets[state.selectedPresetNumber || 1]);
+}
+
 // ── Keyboard Shortcuts (Single Preset Mode & Preset Navigation) ──────────────
 window.addEventListener('keydown', (e) => {
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+
+  if (state.currentMainTab === 'setlist') {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setlistPrevSong();
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      setlistNextSong();
+      return;
+    }
+  }
 
   const currentNum = state.selectedPresetNumber || 1;
   const p = state.presets[currentNum];

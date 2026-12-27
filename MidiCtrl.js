@@ -15,7 +15,8 @@ class MidiCtrl {
       'USB-Midi',           // M-VAVE Chocolate via USB-cable
       'MidiPort',           // M-VAVE Chocolate via USB-dongle
       'loopMIDI Port',      // M-VAVE Chocolate via Bluetooth+loopMidi+midiBerry on Windows Tablet
-      'Pocket Control MIDI' // Sonicake Pocket Control
+      'Pocket Control MIDI', // Sonicake Pocket Control
+      'FootCtrlPlus'        // M-VAVE Chocolate Plus / FootCtrlPlus
     ];
 
   }
