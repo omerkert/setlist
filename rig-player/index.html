@@ -18,7 +18,7 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
           <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z" />
         </svg>
-        1. Preset List
+        1. Rig List
       </button>
 
       <button class="main-tab-btn" id="tabBtn_active_preset" onclick="switchMainTab('active-preset')">
@@ -436,12 +436,12 @@
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;justify-content:space-between;">
           <!-- Export & Import Actions -->
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button onclick="exportToJson()" title="Save extracted presets to JSON file">
+            <button onclick="exportToJson()" title="Save extracted rigs to rigs.json (place in rig-player/ as default rigs)">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
                 <path
                   d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z" />
               </svg>
-              Export JSON
+              Export rigs.json
             </button>
             <button onclick="exportToCsv()" title="Export presets to CSV spreadsheet">
               Export CSV
