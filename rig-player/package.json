@@ -1,0 +1,9 @@
+{
+  "name": "RigPlayer",
+  "main": "index.html",
+  "window": {
+    "title": "Rig Player — Live Rig & Effects Controller",
+    "icon": "../favicon.ico",
+    "fullscreen": true
+  }
+}

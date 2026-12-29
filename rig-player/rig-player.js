@@ -1112,9 +1112,19 @@ const $ = id => document.getElementById(id);
 
 // ── Initialization ───────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
+  if (typeof nw !== 'undefined' && $('btnCloseApp')) {
+    $('btnCloseApp').style.display = 'inline-flex';
+  }
   loadSavedPresets();
   loadRigPlayerConfig();
   loadSetlistTabData();
+  updateScreenInfoMetric();
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', updateScreenInfoMetric);
+  }
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('fullscreenchange', syncFullScreenButton);
+  }
 
   // Restore saved tab or default to 'preset-list'
   let savedTab = 'preset-list';
@@ -2327,6 +2337,8 @@ function switchMainTab(tabId, options = {}) {
     updatePresetListPicker();
   } else if (tabId === 'setlist') {
     renderSetlistTab();
+  } else if (tabId === 'etc') {
+    updateScreenInfoMetric();
   } else if (tabId === 'tuner') {
     renderTunerDisplayNow();
     if (state.outPort && !state.isExtracting) {
@@ -4629,6 +4641,59 @@ function probePostFixedFx() {
     setTimeout(() => {
       sendParamRequest(0x05, p, `Post-FX P:5 N:${p} (0x${p.toString(16).toUpperCase()})`);
     }, (p - 0x24) * 25);
+  }
+}
+
+function syncFullScreenButton() {
+  const btn = $('btnFullScreenToggle');
+  if (btn) {
+    const isFs = Boolean(document.fullscreenElement);
+    btn.setAttribute('aria-pressed', String(isFs));
+    btn.textContent = isFs ? '⇙' : '⇗';
+  }
+  updateScreenInfoMetric();
+}
+
+async function toggleFullScreenMode() {
+  const isFs = Boolean(document.fullscreenElement);
+  try {
+    if (!isFs && document.documentElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    } else if (isFs && document.exitFullscreen) {
+      await document.exitFullscreen();
+    }
+  } catch (err) {
+    console.warn('Fullscreen toggle failed:', err);
+  }
+  syncFullScreenButton();
+}
+
+function closeRigPlayerApp() {
+  if (typeof nw !== 'undefined' && nw.Window && typeof nw.Window.get === 'function') {
+    nw.Window.get().close();
+    return;
+  }
+  window.close();
+}
+
+function updateScreenInfoMetric() {
+  const sizeEl = $('metricScreenSize');
+  const scaleEl = $('metricScreenScale');
+  if (!sizeEl && !scaleEl) return;
+
+  const w = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 0;
+  const h = typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 0;
+  const dprRaw = typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1;
+  const dpr = Number(dprRaw).toFixed(2).replace(/\.?0+$/, '');
+  const vpScale = (typeof window !== 'undefined' && window.visualViewport && window.visualViewport.scale)
+    ? Number(window.visualViewport.scale).toFixed(2).replace(/\.?0+$/, '')
+    : null;
+
+  if (sizeEl) sizeEl.textContent = `${w} × ${h}`;
+  if (scaleEl) {
+    scaleEl.textContent = vpScale && vpScale !== '1'
+      ? `Scale: ${dpr}x (Zoom ${vpScale}x)`
+      : `Scale: ${dpr}x`;
   }
 }
 
