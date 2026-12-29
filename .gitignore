@@ -1,1 +1,4 @@
 rig-player.zip
+rig-player/node_modules/
+rig-player/src-tauri/target/
+rig-player/src-tauri/dist/
